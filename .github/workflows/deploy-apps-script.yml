@@ -1,0 +1,123 @@
+name: Release & Deploy Apps Script
+
+# Every push to main:
+#   1) bumps the version automatically (x.9 → (x+1).0) unless the push already changed APP_VERSION,
+#      updates the page badges + landing page + CHANGELOG, commits it back and tags vX.Y;
+#   2) pushes apps-script/ with clasp and updates the EXISTING web-app deployment (same /exec URL).
+#
+# Repository secrets:
+#   CLASPRC_JSON  (required) — contents of ~/.clasprc.json after `clasp login`
+#   SCRIPT_ID     (or CLASP_SCRIPT_ID / APPS_SCRIPT_ID) — Apps Script project ID
+#   DEPLOYMENT_ID (optional) — overrides the default below
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Change note for the CHANGELOG (optional)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-deploy
+  cancel-in-progress: false
+
+env:
+  DEFAULT_DEPLOYMENT_ID: AKfycbyZEj_c2I4_xKqP9muOOuJFOpJiPfe1gJ1IR9AN03hIMqWH1GnVkOHzwqdkmEaB6BupzQ
+
+jobs:
+  release:
+    # skip the commit this workflow pushes back
+    if: "!contains(github.event.head_commit.message, '[release-bot]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve IDs
+        id: ids
+        env:
+          S1: ${{ secrets.SCRIPT_ID }}
+          S2: ${{ secrets.CLASP_SCRIPT_ID }}
+          S3: ${{ secrets.APPS_SCRIPT_ID }}
+          D1: ${{ secrets.DEPLOYMENT_ID }}
+        run: |
+          SID="${S1:-${S2:-$S3}}"
+          if [ -z "$SID" ]; then SID=$(grep -oP '"scriptId"\s*:\s*"\K[^"]+' .clasp.json || true); fi
+          if [ -z "$SID" ] || [ "$SID" = "PASTE_SCRIPT_ID_HERE" ]; then
+            echo "::error::Script ID missing — add repository secret SCRIPT_ID (Apps Script ▸ Project Settings ▸ Script ID)"; exit 1
+          fi
+          printf '{\n  "scriptId": "%s",\n  "rootDir": "apps-script"\n}\n' "$SID" > /tmp/clasp.json
+          echo "deployment=${D1:-$DEFAULT_DEPLOYMENT_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version (if this push did not)
+        id: ver
+        env:
+          BEFORE: ${{ github.event.before }}
+          NOTE: ${{ github.event.inputs.note }}
+        run: |
+          cur=$(grep -oP "APP_VERSION\s*=\s*'\K[^']+" apps-script/Code.gs)
+          prev=""
+          if [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$'; then
+            prev=$(git show "$BEFORE:apps-script/Code.gs" 2>/dev/null | grep -oP "APP_VERSION\s*=\s*'\K[^']+" || true)
+          fi
+          if [ -n "$prev" ] && [ "$prev" != "$cur" ]; then
+            echo "Version already bumped in this push: $prev -> $cur"
+            echo "version=$cur" >> "$GITHUB_OUTPUT"; echo "bumped=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$prev" ] && [ "${{ github.event_name }}" = "push" ]; then
+            echo "First deploy — keeping v$cur"
+            echo "version=$cur" >> "$GITHUB_OUTPUT"; echo "bumped=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -n "$NOTE" ]; then notes=("$NOTE"); else
+            mapfile -t notes < <(git log --format='%s' "${BEFORE:-HEAD~1}..HEAD" 2>/dev/null | grep -v '\[release-bot\]' | head -20)
+          fi
+          new=$(python3 scripts/bump_version.py "${notes[@]}")
+          echo "version=$new" >> "$GITHUB_OUTPUT"; echo "bumped=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit version & tag
+        if: steps.ver.outputs.bumped == 'true'
+        run: |
+          git config user.name  "itoc-release-bot"
+          git config user.email "itoc-release-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: release v${{ steps.ver.outputs.version }} [release-bot]"
+          git tag -f "v${{ steps.ver.outputs.version }}"
+          git push origin HEAD:main
+          git push -f origin "v${{ steps.ver.outputs.version }}"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install clasp
+        run: npm install -g @google/clasp
+
+      - name: Write clasp credentials
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          test -n "$CLASPRC_JSON" || { echo "::error::Missing secret CLASPRC_JSON"; exit 1; }
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          cp /tmp/clasp.json .clasp.json
+
+      - name: Push code
+        run: clasp push --force
+
+      - name: Update the existing deployment (same URL)
+        run: |
+          clasp deploy --deploymentId "${{ steps.ids.outputs.deployment }}" \
+            --description "v${{ steps.ver.outputs.version }} (${GITHUB_SHA::7})"
+
+      - name: Summary
+        run: |
+          {
+            echo "### ✅ Released v${{ steps.ver.outputs.version }}"
+            echo "- Web app: https://script.google.com/a/macros/sr.edu.sa/s/${{ steps.ids.outputs.deployment }}/exec"
+            echo "- Landing: https://ictsru.github.io/ICTDReport/"
+            echo "- Version bumped automatically: ${{ steps.ver.outputs.bumped }}"
+          } >> "$GITHUB_STEP_SUMMARY"

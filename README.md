@@ -1,4 +1,4 @@
-# منصة التقارير الموحّدة — v2.2
+# منصة التقارير الموحّدة — v2.3
 **ICTD Unified Report Platform** · الإدارة التنفيذية للاتصالات وتقنية المعلومات — جامعة سليمان الراجحي
 
 قالب تقارير موحّد بنفس شكل القالب المعتمد (v1.3)، تحوّل إلى منصة كاملة:
@@ -43,7 +43,7 @@ Report-v2.1/
    - مجلد Drive **«تقارير ICTD — Reports»**
    يظهر رابطاهما في سجل التنفيذ (Execution log). لاستخدام جدول أو مجلد موجود ضع معرّفه في `DATA_SPREADSHEET_ID` / `ROOT_FOLDER_ID` قبل التشغيل.
 4. **النشر:** Deploy ▸ New deployment ▸ Web app — Execute as: **Me** · Who has access: **Anyone within Sulaiman Al Rajhi University**. انسخ رابط `/exec` و **Deployment ID**.
-5. **صفحة الدخول:** في `index.html` ضع رابط `/exec` مكان `PASTE_WEB_APP_URL_HERE`، ثم ارفع المجلد إلى مستودع `ICTSRU/Report` (فرع `main`) مع تفعيل GitHub Pages.
+5. **صفحة الدخول:** في `index.html` ضع رابط `/exec` مكان `PASTE_WEB_APP_URL_HERE`، ثم ارفع المجلد إلى مستودع `ICTSRU/ICTDReport` (فرع `main`) مع تفعيل GitHub Pages.
 6. **النشر والإصدار التلقائي (مفعّل):** أسرار المستودع: `CLASPRC_JSON` و `SCRIPT_ID` (ويقبل أيضًا `CLASP_SCRIPT_ID` / `APPS_SCRIPT_ID`)، و `DEPLOYMENT_ID` اختياري (الافتراضي هو نشر الرابط الحالي). مع كل Push إلى `main`:
    - يرفع رقم الإصدار تلقائيًا (2.9 ← 3.0) في `Code.gs` وصفحة الدخول وREADME، ويضيف بندًا في CHANGELOG من رسائل الـ Commit، ثم يحفظه في المستودع بوسم `vX.Y`.
    - إن كان الـ Push نفسه قد غيّر `APP_VERSION` يُستخدم رقمه كما هو دون رفع إضافي.
@@ -51,7 +51,7 @@ Report-v2.1/
    - تشغيل يدوي: Actions ▸ Release & Deploy Apps Script ▸ Run workflow (مع ملاحظة اختيارية للـ CHANGELOG).
    - محليًا: `python3 scripts/bump_version.py "وصف التغيير"`
 7. **البريد من ITOC:** لكي تخرج الرسائل من `itoc@sr.edu.sa` أضفه كـ «Send mail as» في Gmail لحساب مالك السكربت؛ وإلا تُرسل من حساب المالك مع Reply-To للمستخدم المُرسِل.
-8. **الربط:** أضف رابط `https://ictsru.github.io/Report/` إلى فهرس ITOC.
+8. **الربط:** أضف رابط `https://ictsru.github.io/ICTDReport/` إلى فهرس ITOC.
 
 ## الصلاحيات
 | الدور | فتح وتصدير وإرسال | إنشاء وحفظ ونسخ في Drive | أرشفة وإدارة المستخدمين |

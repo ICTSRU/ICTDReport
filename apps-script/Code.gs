@@ -17,10 +17,10 @@
 /* ▼▼▼ CONFIG ▼▼▼ */
 const APP_NAME       = 'منصة التقارير الموحّدة';
 const APP_NAME_EN    = 'ICTD Unified Reports';
-const APP_VERSION    = '2.2';
+const APP_VERSION    = '2.3';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
-const FAVICON_URL    = 'https://ictsru.github.io/Report/assets/itoc-logo.png';
-const LANDING_URL    = 'https://ictsru.github.io/Report/';
+const FAVICON_URL    = 'https://ictsru.github.io/ICTDReport/assets/itoc-logo.png';
+const LANDING_URL    = 'https://ictsru.github.io/ICTDReport/';
 const ITOC_HUB_URL   = 'https://ictsru.github.io/ITOC/#forms';
 
 /* مكان البيانات — اتركهما فارغين ليُنشئهما setup() تلقائيًا ويحفظ معرّفيهما في خصائص السكربت */

@@ -1,5 +1,9 @@
 # CHANGELOG — منصة التقارير الموحّدة (ICTSRU/Report)
 
+## v2.3 — 2026-12-06
+- نقل المنصة إلى المستودع ICTSRU/ICTDReport وتحديث الروابط إلى ictsru.github.io/ICTDReport
+- إضافة ملفات النشر التلقائي (.github/workflows، .clasp.json، .nojekyll)
+
 ## v2.2 — 2026-12-06
 - نشر وإصدار تلقائي: كل Push إلى main يرفع رقم الإصدار ويحدّث CHANGELOG ويُنشئ وسم vX.Y ثم ينشر على نفس رابط Web App
 - ضبط رابط Web App الفعلي في صفحة الدخول
