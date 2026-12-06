@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="version" content="<?= version ?>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<!-- ICTD Unified Report Platform — صفحة استعراض جميع التقارير (?page=reports) -->
+<style>
+  :root{--purple:#501E8C;--purple-dark:#3A1464;--purple-light:#F0EBF8;--blue:#0A6EAA;--blue-light:#E6F3FA;--bg:#F7F5FB;--ink:#241436;--muted:#6B5A80;--border:#D9CFEE;--line:rgba(80,30,140,.12);--radius:4px;--ok:#166534}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  button,input,select{font-family:inherit}
+  .lucide{width:16px;height:16px;stroke-width:2;vertical-align:-3px}
+  .container{max-width:1280px;margin:0 auto;padding:0 16px;width:100%}
+
+  .sru-tech-bg,.sru-tech-bg-dark{position:relative;overflow:hidden;isolation:isolate}
+  .sru-tech-bg{background:#501e8c linear-gradient(110deg,#501e8c 0%,#4a1f8a 50%,#2b3f9e 100%)}
+  .sru-tech-bg-dark{background:#3a1464 linear-gradient(110deg,#3a1464 0%,#2e2a80 100%)}
+  .sru-tech-bg::before,.sru-tech-bg-dark::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22520%22%20height%3D%22200%22%20viewBox%3D%220%200%20520%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238fd3ff%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%221.2%22%3E%3Cpath%20d%3D%22M30%20150L95%2090L170%20120L230%2050L310%2085L380%2030L460%2070L510%2020%22/%3E%3Cpath%20d%3D%22M95%2090L120%2025L230%2050%22/%3E%3Cpath%20d%3D%22M170%20120L250%20170L310%2085L360%20160L460%2070%22/%3E%3Cpath%20d%3D%22M380%2030L420%20140L360%20160%22/%3E%3Cpath%20d%3D%22M30%20150L60%2060L120%2025%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.45%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%22150%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%2290%22%20r%3D%223.5%22/%3E%3Ccircle%20cx%3D%22170%22%20cy%3D%22120%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%2250%22%20r%3D%224%22/%3E%3Ccircle%20cx%3D%22310%22%20cy%3D%2285%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22380%22%20cy%3D%2230%22%20r%3D%223.5%22/%3E%3Ccircle%20cx%3D%22460%22%20cy%3D%2270%22%20r%3D%224%22/%3E%3Ccircle%20cx%3D%22510%22%20cy%3D%2220%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2225%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22170%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22360%22%20cy%3D%22160%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22420%22%20cy%3D%22140%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%222.5%22/%3E%3C/g%3E%3C/svg%3E');background-size:520px 200px;animation:sruNetDrift 40s linear infinite}
+  @keyframes sruNetDrift{from{background-position:0 0}to{background-position:-520px 0}}
+  @media (prefers-reduced-motion:reduce){.sru-tech-bg::before,.sru-tech-bg-dark::before{animation:none}}
+
+  .brandbar{background:#fff;border-bottom:1px solid var(--line)}
+  .brandbar .container{display:flex;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
+  .brandbar img{height:40px;width:auto;display:block}
+  .appbar{color:#fff;box-shadow:0 2px 8px rgba(30,10,60,.25)}
+  .appbar .container{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+  .appbar .mark{height:38px;width:38px;border-radius:6px;background:#fff;padding:3px;object-fit:contain}
+  .appbar .ttl{font-weight:800;font-size:1.05rem;line-height:1.2}
+  .appbar .ttl small{display:block;font-weight:500;font-size:.72rem;opacity:.85}
+  .badge{font-family:Arial,sans-serif;font-size:.72rem;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:1px 8px;border-radius:10px}
+  .sp{flex:1}
+  .tb{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--purple-dark);border:1px solid #fff;border-radius:var(--radius);padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .tb:hover{background:var(--purple-light)}
+  .tb.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+  .tb.ghost:hover{background:rgba(255,255,255,.14)}
+  .who{font-size:.78rem;direction:ltr;opacity:.9}
+
+  main{flex:1;padding:18px 0 40px}
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
+  .kpi{background:#fff;border:1px solid var(--line);border-top:3px solid var(--purple);border-radius:var(--radius);padding:12px 14px;cursor:pointer;transition:box-shadow .15s}
+  .kpi:hover{box-shadow:0 4px 14px rgba(80,30,140,.12)}
+  .kpi.on{outline:2px solid var(--blue)}
+  .kpi .n{font-size:1.7rem;font-weight:800;color:var(--purple-dark);font-family:Arial,sans-serif;line-height:1.1}
+  .kpi .l{font-size:12.5px;color:var(--muted);font-weight:700}
+  .kpi.k1{border-top-color:#C79A1A}.kpi.k2{border-top-color:var(--blue)}.kpi.k3{border-top-color:#1F8A4C}.kpi.k4{border-top-color:#8A5CC7}.kpi.k5{border-top-color:#6B5A80}
+
+  .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .filters{display:grid;grid-template-columns:2.2fr repeat(5,1fr) auto;gap:8px;align-items:center;margin-bottom:10px}
+  .filters input,.filters select{font-size:13px;padding:7px 9px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--ink);min-width:0}
+  .filters input:focus,.filters select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-light)}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--purple);background:#fff;color:var(--purple);white-space:nowrap}
+  .btn:hover{background:var(--purple-light)}
+  .bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
+  .chk{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .chk input{accent-color:var(--purple)}
+
+  .twrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius);max-height:68vh}
+  table.rt{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.rt th{position:sticky;top:0;z-index:1;background:var(--purple);color:#fff;text-align:start;padding:8px;font-weight:700;white-space:nowrap;cursor:pointer;user-select:none}
+  table.rt th.nosort{cursor:default}
+  table.rt th .ar{opacity:.55;font-size:10px;margin-inline-start:3px}
+  table.rt th.sorted .ar{opacity:1}
+  table.rt td{border-bottom:1px solid #EEE6F6;padding:7px 8px;vertical-align:middle}
+  table.rt tbody tr:nth-child(even) td{background:#FBF9FD}
+  table.rt tbody tr:hover td{background:#F4EEFB}
+  .no{font-family:Arial,sans-serif;direction:ltr;white-space:nowrap;color:var(--purple-dark);font-weight:700}
+  .ttl2 b{display:block}
+  .sub{color:var(--muted);font-size:11.5px}
+  .ltr{direction:ltr;text-align:right;white-space:nowrap}
+  .st{display:inline-block;padding:0 9px;border-radius:10px;font-size:11px;font-weight:700;background:#eee;white-space:nowrap}
+  .st.s0{background:#FFF8E1;color:#6B5A20}.st.s1{background:var(--blue-light);color:var(--blue)}.st.s2{background:#E3F4E8;color:var(--ok)}.st.ar{background:#eee;color:#555}
+  .cl{font-size:11px;font-weight:700;padding:0 8px;border-radius:3px;border:1px solid var(--border)}
+  .cl.c3{color:#8A1F1F;border-color:#E6B8B8;background:#FDF1F1}.cl.c2{color:#8A4B10;border-color:#F0D2A8;background:#FFF7EC}
+  .ver{font-family:Arial,sans-serif;font-weight:700;color:var(--purple-dark)}
+  .acts{display:flex;gap:4px;flex-wrap:nowrap}
+  .acts a,.acts button{font-size:11.5px;padding:3px 8px;border-radius:3px;border:1px solid var(--border);background:#fff;color:var(--purple-dark);cursor:pointer;text-decoration:none;font-weight:700;white-space:nowrap}
+  .acts .open{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .acts .dis{opacity:.35;pointer-events:none}
+  .empty{text-align:center;padding:34px;color:var(--muted)}
+
+  .modal{display:none;position:fixed;inset:0;background:rgba(20,10,35,.6);z-index:200;align-items:flex-start;justify-content:center;padding:6vh 14px;overflow:auto}
+  .modal.on{display:flex}
+  .dlg{background:#fff;border-radius:6px;width:100%;max-width:860px;border-top:5px solid var(--purple)}
+  .dlg header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .dlg header h3{margin:0;font-size:15px;color:var(--purple-dark);flex:1}
+  .dlg header .x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--muted)}
+  .dlg .body{padding:12px 16px}
+
+  .appfoot{color:#e6dcf5;font-size:.8rem}
+  .appfoot .container{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+  .appfoot .itoc{height:34px;background:#fff;border-radius:4px;padding:3px 6px;display:block}
+  .appfoot .v{font-family:Arial,sans-serif;background:rgba(255,255,255,.14);padding:0 8px;border-radius:3px}
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:#B3261E;color:#fff;padding:10px 18px;border-radius:6px;font-size:13.5px;z-index:400;transition:transform .25s}
+  #toast.on{transform:translateX(-50%) translateY(0)}
+
+  .printhead{display:none}
+  @media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.filters{grid-template-columns:1fr 1fr}}
+  @media print{
+    .brandbar,.appbar,.appfoot,.filters,.bar2 .btn,.acts,.kpis,#toast{display:none!important}
+    body{background:#fff}
+    .printhead{display:block;text-align:center;margin-bottom:8px}
+    .printhead h2{margin:0;color:#3A1464;font-size:16pt}
+    .twrap{max-height:none;overflow:visible;border:0}
+    table.rt th{position:static;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    table.rt th:last-child,table.rt td:last-child{display:none}
+    @page{size:A4 landscape;margin:10mm}
+  }
+</style>
+</head>
+<body>
+<?!= include('Logos') ?>
+<script>var BOOT = <?!= bootJson ?>;</script>
+
+<div class="brandbar"><div class="container">
+  <img data-logo="sru" alt="جامعة سليمان الراجحي">
+  <img data-logo="ictd" alt="الإدارة التنفيذية للاتصالات وتقنية المعلومات">
+</div></div>
+
+<header class="appbar sru-tech-bg"><div class="container">
+  <img class="mark" data-logo="itoc" alt="ITOC">
+  <div class="ttl">جميع التقارير<small>منصة التقارير الموحّدة — ICTD Unified Reports</small></div>
+  <span class="badge" id="verBadge"></span>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <a class="tb" id="newLink" href="#" target="_top"><i data-lucide="file-plus"></i> تقرير جديد</a>
+  <a class="tb ghost" id="editorLink" href="#" target="_top"><i data-lucide="pen-line"></i> المحرّر</a>
+</div></header>
+
+<main><div class="container">
+  <div class="printhead"><h2>سجل التقارير — الإدارة التنفيذية للاتصالات وتقنية المعلومات</h2><div id="printMeta"></div></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="panel">
+    <div class="filters">
+      <input id="q" type="search" placeholder="بحث برقم التقرير أو العنوان أو المُعِد أو المعدِّل...">
+      <select id="fType"><option value="">كل الأنواع</option></select>
+      <select id="fStatus"><option value="">كل الحالات</option></select>
+      <select id="fClass"><option value="">كل التصنيفات</option></select>
+      <select id="fYear"><option value="">كل السنوات</option></select>
+      <select id="fBy"><option value="">كل المُعِدّين</option></select>
+      <button class="btn" id="reset" title="مسح عوامل التصفية"><i data-lucide="filter-x"></i></button>
+    </div>
+    <div class="bar2">
+      <span id="count"></span>
+      <span class="sp"></span>
+      <label class="chk" id="archWrap" style="display:none"><input type="checkbox" id="fArch"> عرض المؤرشف</label>
+      <button class="btn" id="refresh"><i data-lucide="refresh-cw"></i> تحديث</button>
+      <button class="btn" id="csv"><i data-lucide="sheet"></i> تصدير Excel (CSV)</button>
+      <button class="btn" id="print"><i data-lucide="printer"></i> طباعة القائمة</button>
+    </div>
+    <div class="twrap"><table class="rt">
+      <thead><tr>
+        <th data-k="reportNo">رقم التقرير<span class="ar">▼</span></th>
+        <th data-k="title">العنوان<span class="ar">▼</span></th>
+        <th data-k="type">النوع<span class="ar">▼</span></th>
+        <th data-k="reportDate">تاريخ التقرير<span class="ar">▼</span></th>
+        <th data-k="classification">التصنيف<span class="ar">▼</span></th>
+        <th data-k="status">الحالة<span class="ar">▼</span></th>
+        <th data-k="revision">الإصدار<span class="ar">▼</span></th>
+        <th data-k="createdBy">أعدّه<span class="ar">▼</span></th>
+        <th data-k="updatedAt">آخر تعديل<span class="ar">▼</span></th>
+        <th class="nosort">إجراءات</th>
+      </tr></thead>
+      <tbody id="tb"><tr><td colspan="10" class="empty">جارٍ تحميل التقارير...</td></tr></tbody>
+    </table></div>
+  </div>
+</div></main>
+
+<footer class="appfoot sru-tech-bg-dark"><div class="container">
+  <a id="hubLink" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener"><img class="itoc" data-logo="itoc" alt="ITOC"></a>
+  <div>مركز العمليات التقنية <b dir="ltr">ITOC</b> — الإدارة التنفيذية للاتصالات وتقنية المعلومات — جامعة سليمان الراجحي © 2026</div>
+  <div>الإصدار <span class="v" dir="ltr" id="footVer"></span></div>
+</div></footer>
+
+<div class="modal" id="vModal"><div class="dlg">
+  <header><i data-lucide="history"></i><h3 id="vTitle">سجل الإصدارات</h3><button class="x" data-close>&times;</button></header>
+  <div class="body"><div class="twrap" style="max-height:60vh"><table class="rt">
+    <thead><tr><th class="nosort">الإصدار</th><th class="nosort">عُدّل بواسطة</th><th class="nosort">التاريخ</th><th class="nosort">الحالة</th><th class="nosort">ملاحظة التعديل</th><th class="nosort">الملف</th></tr></thead>
+    <tbody id="vb"></tbody>
+  </table></div></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var ALL = [], VIEW = [], KPI = '', SORT = { k: 'updatedAt', dir: -1 };
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function icons(){ try { if (window.lucide) lucide.createIcons(); } catch(e){} }
+  function toast(m){ var t = $('#toast'); t.textContent = m; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 6000); }
+  function server(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function(res, rej){
+      if (typeof google === 'undefined' || !google.script) { rej(new Error('الخادم غير متاح')); return; }
+      var r = google.script.run.withSuccessHandler(res).withFailureHandler(function(e){ rej(e instanceof Error ? e : new Error(String(e && e.message || e))); });
+      r[fn].apply(r, args);
+    });
+  }
+  function yearOf(r){ return String(r.reportNo || '').split('-').slice(-2, -1)[0] || ''; }
+  function fillSel(id, list){ var cur = $(id).value; var first = $(id).options[0].outerHTML; $(id).innerHTML = first + list.map(function(v){ return '<option>' + esc(v) + '</option>'; }).join(''); $(id).value = cur; }
+  function uniq(a){ return a.filter(function(v, i){ return v && a.indexOf(v) === i; }).sort(); }
+
+  function load(){
+    $('#tb').innerHTML = '<tr><td colspan="10" class="empty">جارٍ تحميل التقارير...</td></tr>';
+    server('listReports', $('#fArch').checked).then(function(rows){
+      ALL = rows || [];
+      fillSel('#fYear', uniq(ALL.map(yearOf)).reverse());
+      fillSel('#fBy', uniq(ALL.map(function(r){ return r.createdBy; })));
+      renderKpis(); apply();
+    }).catch(function(err){ $('#tb').innerHTML = '<tr><td colspan="10" class="empty">تعذّر تحميل التقارير: ' + esc(err.message) + '</td></tr>'; });
+  }
+
+  function renderKpis(){
+    var ym = new Date().toISOString().slice(0, 7);
+    var live = ALL.filter(function(r){ return !r.archived; });
+    var k = [
+      { id:'', c:'', n: live.length, l:'إجمالي التقارير' },
+      { id:'s:' + BOOT.statuses[0], c:'k1', n: live.filter(function(r){ return r.status === BOOT.statuses[0]; }).length, l: BOOT.statuses[0] },
+      { id:'s:' + BOOT.statuses[1], c:'k2', n: live.filter(function(r){ return r.status === BOOT.statuses[1]; }).length, l: BOOT.statuses[1] },
+      { id:'s:' + BOOT.statuses[2], c:'k3', n: live.filter(function(r){ return r.status === BOOT.statuses[2]; }).length, l: BOOT.statuses[2] },
+      { id:'m', c:'k4', n: live.filter(function(r){ return String(r.updatedAt).slice(0, 7) === ym; }).length, l:'عُدّلت هذا الشهر' },
+      { id:'me', c:'k5', n: live.filter(function(r){ return r.createdBy === BOOT.email; }).length, l:'تقاريري' }
+    ];
+    $('#kpis').innerHTML = k.map(function(x){ return '<div class="kpi ' + x.c + (KPI === x.id ? ' on' : '') + '" data-kpi="' + esc(x.id) + '"><div class="n">' + x.n + '</div><div class="l">' + esc(x.l) + '</div></div>'; }).join('');
+  }
+  $('#kpis').addEventListener('click', function(e){
+    var k = e.target.closest('[data-kpi]'); if (!k) return;
+    KPI = k.getAttribute('data-kpi') === KPI ? '' : k.getAttribute('data-kpi');
+    $('#fStatus').value = KPI.indexOf('s:') === 0 ? KPI.slice(2) : '';
+    renderKpis(); apply();
+  });
+
+  function apply(){
+    var q = $('#q').value.trim().toLowerCase(), ft = $('#fType').value, fs = $('#fStatus').value, fc = $('#fClass').value, fy = $('#fYear').value, fb = $('#fBy').value;
+    var ym = new Date().toISOString().slice(0, 7);
+    VIEW = ALL.filter(function(r){
+      if (ft && r.type !== ft) return false;
+      if (fs && r.status !== fs) return false;
+      if (fc && r.classification !== fc) return false;
+      if (fy && yearOf(r) !== fy) return false;
+      if (fb && r.createdBy !== fb) return false;
+      if (KPI === 'm' && String(r.updatedAt).slice(0, 7) !== ym) return false;
+      if (KPI === 'me' && r.createdBy !== BOOT.email) return false;
+      if (q && [r.reportNo, r.title, r.subtitle, r.type, r.createdBy, r.updatedBy, r.lastSentTo].join(' ').toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    VIEW.sort(function(a, b){
+      var x = a[SORT.k], y = b[SORT.k];
+      if (SORT.k === 'revision') { x = parseFloat(x) || 0; y = parseFloat(y) || 0; return (x - y) * SORT.dir; }
+      return String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar') * SORT.dir;
+    });
+    $$('table.rt thead th[data-k]').forEach(function(th){
+      var on = th.getAttribute('data-k') === SORT.k;
+      th.classList.toggle('sorted', on); th.querySelector('.ar').textContent = on && SORT.dir > 0 ? '▲' : '▼';
+    });
+    $('#count').textContent = VIEW.length + ' من ' + ALL.length + ' تقرير';
+    render();
+  }
+
+  function render(){
+    if (!VIEW.length) { $('#tb').innerHTML = '<tr><td colspan="10" class="empty">' + (ALL.length ? 'لا توجد تقارير مطابقة لعوامل التصفية' : 'لا توجد تقارير محفوظة بعد — ابدأ بإنشاء تقرير جديد') + '</td></tr>'; return; }
+    var ci = BOOT.classifications;
+    $('#tb').innerHTML = VIEW.map(function(r){
+      var si = BOOT.statuses.indexOf(r.status), c = ci.indexOf(r.classification);
+      var open = BOOT.baseUrl + '?report=' + encodeURIComponent(r.reportNo);
+      return '<tr>' +
+        '<td class="no">' + esc(r.reportNo) + '</td>' +
+        '<td class="ttl2"><b>' + esc(r.title) + '</b>' + (r.subtitle ? '<span class="sub">' + esc(r.subtitle) + '</span>' : '') + '</td>' +
+        '<td>' + esc(r.type) + '</td>' +
+        '<td class="ltr">' + esc(r.reportDate) + '</td>' +
+        '<td><span class="cl c' + c + '">' + esc(r.classification) + '</span></td>' +
+        '<td><span class="st s' + si + '">' + esc(r.status) + '</span>' + (r.archived ? ' <span class="st ar">مؤرشف</span>' : '') + '</td>' +
+        '<td><span class="ver">' + esc(r.revision || '—') + '</span>' + (r.versionsCount ? '<div class="sub">' + r.versionsCount + ' إصدار</div>' : '') + '</td>' +
+        '<td><div class="ltr">' + esc(r.createdBy) + '</div><div class="sub ltr">' + esc(r.createdAt) + '</div></td>' +
+        '<td><div class="ltr">' + esc(r.updatedAt) + '</div><div class="sub ltr">' + esc(r.updatedBy) + '</div></td>' +
+        '<td><div class="acts">' +
+          '<a class="open" target="_top" href="' + esc(open) + '">فتح</a>' +
+          '<button data-v="' + esc(r.reportNo) + '">الإصدارات</button>' +
+          '<a class="' + (r.folderUrl ? '' : 'dis') + '" target="_blank" rel="noopener" href="' + esc(r.folderUrl || '#') + '">Drive</a>' +
+          '<a class="' + (r.pdfUrl ? '' : 'dis') + '" target="_blank" rel="noopener" href="' + esc(r.pdfUrl || '#') + '">PDF</a>' +
+          '<a class="' + (r.wordUrl ? '' : 'dis') + '" target="_blank" rel="noopener" href="' + esc(r.wordUrl || '#') + '">Word</a>' +
+        '</div></td></tr>';
+    }).join('');
+  }
+
+  $$('table.rt thead th[data-k]').forEach(function(th){
+    th.addEventListener('click', function(){
+      var k = th.getAttribute('data-k');
+      SORT = { k: k, dir: SORT.k === k ? -SORT.dir : (k === 'updatedAt' || k === 'reportDate' || k === 'reportNo' ? -1 : 1) };
+      apply();
+    });
+  });
+  ['#q', '#fType', '#fStatus', '#fClass', '#fYear', '#fBy'].forEach(function(id){ $(id).addEventListener('input', function(){ if (id === '#fStatus') { KPI = ''; renderKpis(); } apply(); }); });
+  $('#reset').addEventListener('click', function(){ ['#q', '#fType', '#fStatus', '#fClass', '#fYear', '#fBy'].forEach(function(id){ $(id).value = ''; }); KPI = ''; renderKpis(); apply(); });
+  $('#refresh').addEventListener('click', load);
+  $('#fArch').addEventListener('change', load);
+  $('#print').addEventListener('click', function(){
+    $('#printMeta').textContent = VIEW.length + ' تقرير — ' + new Date().toLocaleString('ar-SA-u-nu-latn');
+    window.print();
+  });
+  $('#csv').addEventListener('click', function(){
+    var cols = [['reportNo','رقم التقرير'],['title','العنوان'],['subtitle','العنوان الفرعي'],['type','النوع'],['reportDate','تاريخ التقرير'],['classification','التصنيف'],['status','الحالة'],['revision','الإصدار'],['versionsCount','عدد الإصدارات'],['createdBy','أعدّه'],['createdAt','تاريخ الإنشاء'],['updatedBy','آخر تعديل بواسطة'],['updatedAt','تاريخ آخر تعديل'],['lastSentTo','آخر إرسال إلى'],['folderUrl','مجلد Drive']];
+    var q = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var csv = cols.map(function(c){ return q(c[1]); }).join(',') + '\n' + VIEW.map(function(r){ return cols.map(function(c){ return q(c[0] === 'revision' ? "'" + (r.revision || '') : r[c[0]]); }).join(','); }).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'سجل_التقارير_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  $('#tb').addEventListener('click', function(e){
+    var b = e.target.closest('[data-v]'); if (!b) return;
+    var no = b.getAttribute('data-v');
+    $('#vTitle').textContent = 'سجل الإصدارات — ' + no;
+    $('#vb').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل...</td></tr>';
+    $('#vModal').classList.add('on'); icons();
+    server('listVersions', no).then(function(rows){
+      $('#vb').innerHTML = rows.length ? rows.map(function(v){
+        return '<tr><td class="no">' + esc(v.version) + '</td><td class="ltr">' + esc(v.by) + '</td><td class="ltr">' + esc(v.at) + '</td><td>' + esc(v.status) + '</td><td>' + esc(v.note) + '</td>' +
+          '<td>' + (v.url ? '<a target="_blank" rel="noopener" href="' + esc(v.url) + '">فتح</a>' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="empty">لا توجد إصدارات مسجّلة بعد</td></tr>';
+    }).catch(function(err){ $('#vb').innerHTML = '<tr><td colspan="6" class="empty">' + esc(err.message) + '</td></tr>'; });
+  });
+  $('#vModal').addEventListener('click', function(e){ if (e.target.id === 'vModal' || e.target.closest('[data-close]')) $('#vModal').classList.remove('on'); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') $('#vModal').classList.remove('on'); });
+
+  /* boot */
+  var L = window.ITOC_LOGOS || {};
+  $$('img[data-logo]').forEach(function(img){ var k = img.getAttribute('data-logo'); if (L[k]) img.src = L[k]; });
+  $('#verBadge').textContent = 'v' + BOOT.version; $('#footVer').textContent = 'v' + BOOT.version;
+  $('#who').textContent = BOOT.email;
+  $('#editorLink').href = BOOT.baseUrl; $('#newLink').href = BOOT.baseUrl;
+  if (BOOT.hubUrl) $('#hubLink').href = BOOT.hubUrl;
+  if (BOOT.role === 'admin') $('#archWrap').style.display = '';
+  fillSel('#fType', BOOT.types); fillSel('#fStatus', BOOT.statuses); fillSel('#fClass', BOOT.classifications);
+  icons();
+  load();
+})();
+</script>
+</body>
+</html>

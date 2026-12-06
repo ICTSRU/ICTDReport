@@ -124,7 +124,7 @@ function doGet(e) {
   const role = roleOf_(email);
   if (p.page === 'users' && role !== 'admin') return deniedPage_(email, 'role');
 
-  const t = HtmlService.createTemplateFromFile(p.page === 'users' ? 'Users' : 'Index');
+  const t = HtmlService.createTemplateFromFile(p.page === 'users' ? 'Users' : p.page === 'reports' ? 'Reports' : 'Index');
   t.role      = role;
   t.baseUrl   = ScriptApp.getService().getUrl();
   t.appName   = APP_NAME;
@@ -235,10 +235,15 @@ function listReports(includeArchived) {
   const sh = reportsSheet_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
+  const vCount = {};
+  try {
+    const vs = versionsSheet_();
+    if (vs.getLastRow() > 1) vs.getRange(2, 1, vs.getLastRow() - 1, 1).getValues().forEach(r => { const k = String(r[0]); vCount[k] = (vCount[k] || 0) + 1; });
+  } catch (e) { console.warn('versions count: ' + e); }
   return sh.getRange(2, 1, n, RK.length).getValues()
     .map(rowToRec_)
     .filter(r => r.reportNo && (r.archived !== true || (includeArchived && admin)))
-    .map(publicRec_)
+    .map(r => Object.assign(publicRec_(r), { versionsCount: vCount[String(r.reportNo)] || 0 }))
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
 }
 
