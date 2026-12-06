@@ -129,6 +129,11 @@
 
   .approval{border:2px solid var(--purple);background:var(--purple-light);border-radius:4px;padding:14px 20px;margin-top:20px}
   .approval h3{color:var(--purple-dark);margin:0 0 10px;font-size:15px}
+  .approval table.ap-table{width:100%;border-collapse:collapse;font-size:13px;background:#fff}
+  .approval table.ap-table th,.approval table.ap-table td{border:1px solid var(--border);padding:8px 10px;text-align:start;vertical-align:middle}
+  .approval table.ap-table th{background:var(--purple);color:#fff;font-weight:700}
+  .approval table.ap-table td:first-child,.approval table.ap-table th:first-child{width:18%;white-space:nowrap}
+  .approval table.ap-table td{height:34px}
   .approval .row{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:16px;flex-wrap:wrap}
   .approval .row span{flex:1;min-width:180px}
   .doc-footer{margin-top:14px;border-top:1px solid var(--border);padding-top:8px;text-align:center;color:var(--muted);font-size:10.5px}
@@ -452,7 +457,7 @@ var BOOT = <?!= bootJson ?>;
      ================================================================= */
   var ALLOWED = { P:1, BR:1, B:1, STRONG:1, I:1, EM:1, U:1, S:1, SUB:1, SUP:1, UL:1, OL:1, LI:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1,
                   IMG:1, A:1, SPAN:1, DIV:1, H4:1, H5:1, BLOCKQUOTE:1, HR:1 };
-  var KEEP_CLASS = { 'card':1, 'issue':1, 'cap':1, 'data-table':1, 'row':1 };
+  var KEEP_CLASS = { 'card':1, 'issue':1, 'cap':1, 'data-table':1, 'row':1, 'ap-table':1 };
   function cleanNode(node, paste){
     $$('*', node).reverse().forEach(function(el){
       var tag = el.tagName;
@@ -474,7 +479,7 @@ var BOOT = <?!= bootJson ?>;
         if (!ok) el.removeAttribute(a.name);
       });
       if (tag === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); }
-      if (tag === 'TABLE') el.className = 'data-table';
+      if (tag === 'TABLE') el.className = /ap-table/.test(el.className) && !paste ? 'data-table ap-table' : 'data-table';
       if (paste && (tag === 'SPAN' || tag === 'DIV') && !el.attributes.length) {
         if (tag === 'DIV') { var p2 = document.createElement('p'); while (el.firstChild) p2.appendChild(el.firstChild); el.replaceWith(p2); }
         else el.replaceWith.apply(el, Array.prototype.slice.call(el.childNodes));
@@ -523,11 +528,9 @@ var BOOT = <?!= bootJson ?>;
   }
 
   var DEFAULT_APPROVAL =
-    '<h3 contenteditable="true">اعتماد التقرير</h3>' +
-    '<div contenteditable="true" style="font-weight:700;font-size:13px;">المسمى الوظيفي للمعتمد</div>' +
-    '<div contenteditable="true" style="font-size:13px;margin-top:4px;">الاسم: ..............................</div>' +
-    '<div class="row"><span contenteditable="true">التوقيع: ..................................................</span>' +
-    '<span contenteditable="true">التاريخ: ..................................................</span></div>';
+    '<table class="data-table ap-table"><thead><tr><th>البند</th><th>المسمى الوظيفي</th><th>الاسم</th></tr></thead>' +
+    '<tbody><tr><td><b>الإعداد</b></td><td>&nbsp;</td><td>&nbsp;</td></tr>' +
+    '<tr><td><b>المراجعة</b></td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table>';
 
   function defaultContent(){
     return {
@@ -980,6 +983,7 @@ var BOOT = <?!= bootJson ?>;
         });
       });
     });
+    $$('table.ap-table tr', docEl).forEach(function(tr){ if (tr.children[0]) { tr.children[0].setAttribute('width', '18%'); tr.children[0].style.width = '18%'; tr.children[0].style.fontWeight = 'bold'; } $$('td', tr).forEach(function(td){ td.style.height = '26px'; }); });
     rebuildLayoutAsTables(docEl, ltr);
     $$('.logo-slot img', docEl).forEach(function(img){ img.setAttribute('height', '50'); img.style.cssText = 'height:50px;'; });
     $$('.section-body img', docEl).forEach(function(img){
