@@ -480,8 +480,19 @@ function addVersionRow_(reportNo, version, json, by, at, title, status, sections
   SpreadsheetApp.flush();
 }
 
+/**
+ * يطلب كل صلاحيات المشروع صراحةً (الموافقة الجزئية Granular Consent لا تُظهر نافذة الموافقة تلقائيًا
+ * للصلاحيات المضافة لاحقًا). شغّلها من المحرّر عند ظهور خطأ «You do not have permission to call …».
+ */
+function authorize() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  console.log('All permissions granted ✓');
+  return true;
+}
+
 /** للمدير: يستعيد الإصدار 1.0 لكل التقارير التي ينقصها (شغّلها مرة من المحرّر أو من القائمة). */
 function backfillFirstVersions() {
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, ['https://www.googleapis.com/auth/script.external_request']);
   const sh = reportsSheet_();
   const n = sh.getLastRow() - 1;
   if (n < 1) return 0;
@@ -957,6 +968,7 @@ function onOpen() {
       .addItem('إعداد المنصة (setup)', 'setup')
       .addItem('تحديث قائمة المصرّح لهم', 'setupAccessList')
       .addItem('استعادة الإصدار 1.0 للتقارير القديمة', 'backfillFirstVersions')
+      .addItem('منح صلاحيات المشروع (authorize)', 'authorize')
       .addSeparator()
       .addItem('حذف سجلات الدخول القديمة', 'purgeOldLogs')
       .addToUi();
