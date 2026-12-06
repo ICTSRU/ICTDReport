@@ -581,6 +581,10 @@ function storeCopies_(reportNo, pdfHtml, wordHtml) {
 
 function pdfBlob_(html, name) {
   if (!html) throw new Error('لا يوجد محتوى للتحويل إلى PDF');
+  // PDF جاهز من المتصفح (نفس شكل الطباعة: خط Cairo والألوان) — "pdf64:<base64>"
+  if (String(html).indexOf('pdf64:') === 0) {
+    return Utilities.newBlob(Utilities.base64Decode(String(html).slice(6)), 'application/pdf', safeName_(name || 'report.pdf'));
+  }
   const blob = Utilities.newBlob(String(html), 'text/html', 'report.html').getAs('application/pdf');
   blob.setName(safeName_(name || 'report.pdf'));
   return blob;
