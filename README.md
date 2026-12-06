@@ -1,0 +1,69 @@
+# منصة التقارير الموحّدة — v2.1
+**ICTD Unified Report Platform** · الإدارة التنفيذية للاتصالات وتقنية المعلومات — جامعة سليمان الراجحي
+
+قالب تقارير موحّد بنفس شكل القالب المعتمد (v1.3)، تحوّل إلى منصة كاملة:
+
+| الميزة | التفاصيل |
+|---|---|
+| ترقيم تلقائي | `ICTD-RPT-2026-0001` — يُمنح عند أول حفظ، ويبدأ من 1 مع كل سنة جديدة (حسب تاريخ التقرير) |
+| الحفظ في Google Drive | مجلد لكل تقرير: `تقارير ICTD — Reports / 2026 / ICTD-RPT-2026-0001 — العنوان /` يحوي ملف المحتوى `.json` ونسخ PDF/Word |
+| فهرس في Google Sheets | تبويب `Reports`: الرقم، العنوان، النوع، التاريخ، التصنيف، الحالة، رقم المراجعة، المُنشئ، آخر تعديل، روابط Drive/PDF/Word، آخر إرسال |
+| الاستعادة | «فتح تقرير»: بحث وتصفية (النوع/الحالة/السنة) ← فتح للتعديل، أو «نسخ كجديد» لاستخدام تقرير سابق كنموذج، أو رابط مباشر `?report=ICTD-RPT-2026-0001` |
+| المراجعات | كل حفظ يرفع رقم المراجعة، وDrive يحتفظ بسجل إصدارات ملف المحتوى. حماية من الكتابة فوق تعديل زميل (تنبيه تعارض) |
+| التصدير | PDF (من الخادم) · Word (.doc) · طباعة/PDF من المتصفح بخط Cairo |
+| الإرسال بالبريد | PDF و/أو Word كمرفقات، من `itoc@sr.edu.sa` (إن كان Alias مفعّلًا) مع حفظ نسخة المرفقات في مجلد التقرير، وسجل في تبويب `EmailLog` |
+| الأمان | دخول بحسابات `@sr.edu.sa` فقط + قائمة مصرّح لهم بأدوار (مدير/محرّر/مطّلع)، وسجل دخول `AccessLog` (متوافق مع ITOC Access Monitor) |
+| نسخة احتياطية محلية | حفظ تلقائي في المتصفح كل 20 ثانية للتغييرات غير المحفوظة، مع عرض استعادتها عند الفتح التالي |
+
+## البنية
+```
+Report-v2.1/
+├── index.html                      ← صفحة الدخول (GitHub Pages) — ITOC sign-in
+├── SRU-ICTD-Report-Template.html   ← تحويل من الرابط القديم إلى المنصة
+├── assets/                         ← الشعارات + sru-tech-bg.css
+├── apps-script/
+│   ├── Code.gs          ← الخادم: الترقيم، Drive، Sheets، PDF، البريد، الصلاحيات
+│   ├── Index.html       ← محرّر التقرير (الواجهة)
+│   ├── Logos.html       ← الشعارات الثلاثة Base64 (لا تُعدَّل يدويًا)
+│   ├── Users.html       ← إدارة المستخدمين (للمدير)
+│   ├── Denied.html      ← صفحة «غير مصرح»
+│   └── appsscript.json  ← Execute as: Me · Access: DOMAIN
+├── archive/SRU-ICTD-Report-Template-v1.3.html  ← القالب المستقل السابق
+├── .github/workflows/deploy-apps-script.yml    ← نشر تلقائي GitHub → Apps Script
+├── .clasp.json · .nojekyll · CHANGELOG.md
+```
+
+## خطوات الإعداد (~15 دقيقة، مرة واحدة)
+1. **مشروع Apps Script:** من [script.google.com](https://script.google.com) ← New project باسم `ICTD Unified Reports`. انسخ **Script ID** من Project Settings.
+2. **رفع الكود:** إما يدويًا (الصق ملفات `apps-script/` بنفس الأسماء، وفعّل «Show appsscript.json» والصق محتواه)، أو تلقائيًا عبر GitHub (الخطوة 6).
+> **جدول السجل جاهز:** [سجل التقارير — ICTD Reports Register](https://docs.google.com/spreadsheets/d/1WCY0rZp4NuzqsTOJOeuK_n7xIMFDbmF6pWjavjIFmiw/edit) — مربوط في `DATA_SPREADSHEET_ID`، بتبويباته الأربعة وقائمة المصرّح لهم معبّأة.
+
+3. **التهيئة:** شغّل الدالة `setup` مرة واحدة (▶) ووافق على الصلاحيات. ستُنشئ:
+   - جدول **«سجل التقارير — ICTD Reports Register»** بالتبويبات `Reports` · `EmailLog` · `AccessLog` · `AllowedUsers`
+   - مجلد Drive **«تقارير ICTD — Reports»**
+   يظهر رابطاهما في سجل التنفيذ (Execution log). لاستخدام جدول أو مجلد موجود ضع معرّفه في `DATA_SPREADSHEET_ID` / `ROOT_FOLDER_ID` قبل التشغيل.
+4. **النشر:** Deploy ▸ New deployment ▸ Web app — Execute as: **Me** · Who has access: **Anyone within Sulaiman Al Rajhi University**. انسخ رابط `/exec` و **Deployment ID**.
+5. **صفحة الدخول:** في `index.html` ضع رابط `/exec` مكان `PASTE_WEB_APP_URL_HERE`، ثم ارفع المجلد إلى مستودع `ICTSRU/Report` (فرع `main`) مع تفعيل GitHub Pages.
+6. **النشر التلقائي (اختياري، كما في IR وSOP):** ضع Script ID في `.clasp.json` و Deployment ID في `deploy-apps-script.yml`، وأضف السر `CLASPRC_JSON` للمستودع. بعدها أي تعديل على `apps-script/` يُنشر على نفس الرابط تلقائيًا.
+7. **البريد من ITOC:** لكي تخرج الرسائل من `itoc@sr.edu.sa` أضفه كـ «Send mail as» في Gmail لحساب مالك السكربت؛ وإلا تُرسل من حساب المالك مع Reply-To للمستخدم المُرسِل.
+8. **الربط:** أضف رابط `https://ictsru.github.io/Report/` إلى فهرس ITOC.
+
+## الصلاحيات
+| الدور | فتح وتصدير وإرسال | إنشاء وحفظ ونسخ في Drive | أرشفة وإدارة المستخدمين |
+|---|:-:|:-:|:-:|
+| viewer (مطّلع) | ✓ | — | — |
+| editor (محرّر) | ✓ | ✓ | — |
+| admin (مدير النظام) | ✓ | ✓ | ✓ |
+
+لفتح المنصة لكل منسوبي الجامعة بدلًا من القائمة: `ACCESS_MODE = 'DOMAIN'` في `Code.gs`.
+
+## الإعدادات القابلة للتعديل (أعلى `Code.gs`)
+`REPORT_PREFIX` · `SEQ_DIGITS` · `REPORT_TYPES` · `CLASSIFICATIONS` · `STATUSES` · `EMAIL_FROM_ALIAS` · `EMAIL_ALLOWED_DOMAINS` · `DEFAULT_ALLOWED`
+
+## ملاحظات
+- **ملف Word** بصيغة `.doc` (HTML متوافق مع Word، بنفس منهج القالب v1.3) يحافظ على الألوان والجداول والاتجاه RTL؛ احفظه من Word كـ `.docx` عند الحاجة.
+- **PDF من الخادم** يستخدم خط Arial (محرك Google لا يدعم Cairo). للحصول على PDF بخط Cairo استخدم «طباعة» ← حفظ بتنسيق PDF.
+- الصور تُصغَّر تلقائيًا (حتى 1400px) قبل إدراجها لتخفيف حجم الملفات والمرفقات.
+- الأرشفة لا تحذف شيئًا من Drive؛ تُخفي التقرير من القائمة فقط ويمكن استعادته.
+- لصق محتوى من Word أو الويب يحتفظ بالفقرات والقوائم والجداول والتنسيق الغامق، ويحذف الأنماط الدخيلة ليبقى المظهر موحّدًا.
+- اختصارات: `Ctrl+S` حفظ · `Ctrl+O` فتح · `Alt+N` جديد · `Tab` للتنقل بين خلايا الجدول.

@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="version" content="<?= version ?>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<!-- ICTD Unified Report Platform v2.1 — 2026-12-06
+     v2.1: ربط جدول «سجل التقارير — ICTD Reports Register» الفعلي
+     v2.0: منصة موحّدة على Apps Script: حفظ/استعادة من Google Drive، فهرس في Google Sheets، ترقيم تلقائي، PDF/Word، إرسال بالبريد
+     v1.3 (القالب المستقل): خط Cairo مضمّن · v1.2 جداول داخل الأقسام · v1.1 خط Cairo -->
+<style>
+  :root{
+    --purple:#501E8C; --purple-dark:#3A1464; --purple-light:#F0EBF8;
+    --blue:#0A6EAA; --blue-light:#E6F3FA; --bg:#F7F5FB; --ink:#241436; --muted:#6B5A80;
+    --border:#D9CFEE; --line:rgba(80,30,140,.12); --radius:4px;
+    --ok:#166534; --err:#B3261E; --warn:#8A4B10;
+  }
+  *{box-sizing:border-box}
+  button,input,select,textarea{font-family:inherit}
+  html,body{margin:0;padding:0}
+  body{background:#E7E2F0;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  .lucide{width:16px;height:16px;stroke-width:2;vertical-align:-3px}
+  .container{max-width:1100px;margin:0 auto;padding:0 16px;width:100%}
+
+  /* ===== SRU Tech Background · Network v1.0 (from ICTSRU/brand) ===== */
+  .sru-tech-bg,.sru-tech-bg-dark{position:relative;overflow:hidden;isolation:isolate}
+  .sru-tech-bg{background:#501e8c linear-gradient(110deg,#501e8c 0%,#4a1f8a 50%,#2b3f9e 100%)}
+  .sru-tech-bg-dark{background:#3a1464 linear-gradient(110deg,#3a1464 0%,#2e2a80 100%)}
+  .sru-tech-bg::before,.sru-tech-bg-dark::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background-image:url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22520%22%20height%3D%22200%22%20viewBox%3D%220%200%20520%20200%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%238fd3ff%22%20stroke-opacity%3D%22.35%22%20stroke-width%3D%221.2%22%3E%3Cpath%20d%3D%22M30%20150L95%2090L170%20120L230%2050L310%2085L380%2030L460%2070L510%2020%22/%3E%3Cpath%20d%3D%22M95%2090L120%2025L230%2050%22/%3E%3Cpath%20d%3D%22M170%20120L250%20170L310%2085L360%20160L460%2070%22/%3E%3Cpath%20d%3D%22M380%2030L420%20140L360%20160%22/%3E%3Cpath%20d%3D%22M30%20150L60%2060L120%2025%22/%3E%3C/g%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%22.45%22%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%22150%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%2295%22%20cy%3D%2290%22%20r%3D%223.5%22/%3E%3Ccircle%20cx%3D%22170%22%20cy%3D%22120%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22230%22%20cy%3D%2250%22%20r%3D%224%22/%3E%3Ccircle%20cx%3D%22310%22%20cy%3D%2285%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22380%22%20cy%3D%2230%22%20r%3D%223.5%22/%3E%3Ccircle%20cx%3D%22460%22%20cy%3D%2270%22%20r%3D%224%22/%3E%3Ccircle%20cx%3D%22510%22%20cy%3D%2220%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2225%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%22250%22%20cy%3D%22170%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22360%22%20cy%3D%22160%22%20r%3D%223%22/%3E%3Ccircle%20cx%3D%22420%22%20cy%3D%22140%22%20r%3D%222.5%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%222.5%22/%3E%3C/g%3E%3C/svg%3E');background-size:520px 200px;animation:sruNetDrift 40s linear infinite}
+  @keyframes sruNetDrift{from{background-position:0 0}to{background-position:-520px 0}}
+  @media (prefers-reduced-motion:reduce){.sru-tech-bg::before,.sru-tech-bg-dark::before{animation:none}}
+
+  /* ---------- brand bar + app header (screen only) ---------- */
+  .brandbar{background:#fff;border-bottom:1px solid var(--line)}
+  .brandbar .container{display:flex;align-items:center;justify-content:space-between;padding-top:8px;padding-bottom:8px}
+  .brandbar img{height:40px;width:auto;display:block}
+  .appbar{position:sticky;top:0;z-index:50;color:#fff;box-shadow:0 2px 8px rgba(30,10,60,.25)}
+  .appbar .row1{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:6px;flex-wrap:wrap}
+  .appbar .mark{height:38px;width:38px;border-radius:6px;background:#fff;padding:3px;object-fit:contain}
+  .appbar .ttl{font-weight:800;font-size:1.05rem;line-height:1.2}
+  .appbar .ttl small{display:block;font-weight:500;font-size:.72rem;opacity:.85;direction:ltr;text-align:right}
+  .badge{font-family:Arial,sans-serif;font-size:.72rem;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:1px 8px;border-radius:10px}
+  .who{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:.78rem}
+  .who .em{direction:ltr;opacity:.9}
+  .who .role{background:#fff;color:var(--purple-dark);font-weight:800;padding:1px 9px;border-radius:10px}
+  .who a{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.45);padding:2px 10px;border-radius:var(--radius);font-weight:700}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-bottom:10px}
+  .tools .sep{width:1px;height:24px;background:rgba(255,255,255,.3);margin:0 4px}
+  .tb{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--purple-dark);border:1px solid #fff;border-radius:var(--radius);padding:6px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .tb:hover{background:var(--purple-light)}
+  .tb.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+  .tb.ghost:hover{background:rgba(255,255,255,.14)}
+  .tb.primary{background:#fff;color:var(--purple);box-shadow:0 0 0 2px rgba(143,211,255,.6)}
+  .tb:disabled{opacity:.5;cursor:not-allowed}
+
+  .statusbar{background:#fff;border-bottom:1px solid var(--line)}
+  .statusbar .container{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px;font-size:12.5px;color:var(--muted)}
+  .chipx{display:inline-flex;align-items:center;gap:5px;background:var(--purple-light);color:var(--purple-dark);font-weight:700;padding:2px 10px;border-radius:12px;border:1px solid var(--border)}
+  .chipx.no{font-family:Arial,sans-serif;direction:ltr;letter-spacing:.3px}
+  .chipx.new{background:#FFF8E1;border-color:#EEDE9D;color:#6B5A20}
+  .dirty{color:var(--warn);font-weight:700;display:none}
+  .dirty.on{display:inline}
+  .linkbtn{background:none;border:0;color:var(--blue);cursor:pointer;font-weight:700;font-size:12.5px;padding:0}
+  .linkbtn:hover{text-decoration:underline}
+
+  .metapanel{max-width:900px;margin:14px auto 0;background:#fff;border:1px solid var(--line);border-top:3px solid var(--purple);border-radius:var(--radius);padding:12px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px}
+  .metapanel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--purple-dark)}
+  .metapanel select,.metapanel input{font-size:13px;padding:7px 8px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--ink)}
+  .metapanel select:focus,.metapanel input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-light)}
+
+  #help{max-width:900px;margin:10px auto 0;background:#fff8e1;border:1px solid #eede9d;border-radius:6px;padding:8px 16px;font-size:13px;color:#6b5a20;line-height:1.9}
+  #help summary{cursor:pointer;font-weight:700}
+  #restoreBanner{max-width:900px;margin:10px auto 0;background:var(--blue-light);border:1px solid #b8dcf0;border-radius:6px;padding:10px 16px;font-size:13px;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  #restoreBanner.on{display:flex}
+  #localBanner{background:#fdecec;color:#7a1d1d;text-align:center;font-size:13px;padding:6px;display:none}
+
+  /* ---------- page/doc (same look as template v1.3) ---------- */
+  #page-wrap{max-width:900px;margin:18px auto 50px;width:100%}
+  #doc{background:#fff;padding:20mm 16mm;box-shadow:0 4px 18px rgba(0,0,0,.15);font-size:14px;line-height:1.8}
+  [contenteditable="true"]{outline:none}
+  [contenteditable="true"]:hover,[contenteditable="true"]:focus{background:rgba(80,30,140,.04);box-shadow:0 0 0 1px rgba(80,30,140,.35);border-radius:2px}
+
+  .doc-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:3px solid var(--blue);margin-bottom:20px;gap:10px}
+  .logo-slot img{height:50px;max-width:220px;object-fit:contain;display:block}
+
+  .title-block{margin-bottom:16px}
+  .title-block h1{color:var(--purple-dark);font-size:22px;margin:6px 0 10px;font-weight:800;text-align:center}
+  .title-block h2{color:var(--purple);font-size:19px;margin:0 0 8px;font-weight:800;text-align:start}
+  .title-block h3{color:var(--purple-dark);font-size:14px;margin:0 0 16px;font-weight:700;text-align:start}
+  .meta-row{display:flex;justify-content:center;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+  .pill{background:var(--purple-light);border:1px solid var(--border);color:var(--purple-dark);font-weight:700;font-size:12.5px;padding:7px 20px;border-radius:3px;min-width:120px;text-align:center}
+  .pill .v{unicode-bidi:isolate}
+
+  .section-block{position:relative;margin-bottom:6px}
+  .section-bar{background:var(--purple);color:#fff;display:flex;align-items:center;gap:10px;padding:9px 16px;border-radius:3px;margin:18px 0 4px}
+  .section-bar .chip{background:#fff;color:var(--purple-dark);font-weight:800;font-size:11.5px;padding:3px 12px;border-radius:3px;white-space:nowrap;min-width:40px;text-align:center}
+  .section-bar .heading{font-weight:800;font-size:14px;flex:1}
+  .section-toolbar{display:flex;gap:4px;margin:6px 0 8px;flex-wrap:wrap}
+  .section-toolbar button,.section-toolbar label{border:1px solid var(--border);background:#fbf9fd;color:var(--purple-dark);font-size:12px;border-radius:3px;padding:4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:3px}
+  .section-toolbar button:hover,.section-toolbar label:hover{background:var(--purple-light)}
+  .section-toolbar .mv{padding:4px 6px}
+  .section-toolbar .del-sec{margin-inline-start:auto;border-color:#e3b3b3;color:#a33}
+  .section-toolbar .del-sec:hover{background:#fdecec}
+
+  .section-body{min-height:46px;font-size:13.5px;text-align:justify;padding:2px}
+  .section-body p{margin:0 0 10px}
+  .section-body ul,.section-body ol{margin:4px 0 10px;padding-inline-start:22px}
+  .section-body img{max-width:70%;display:block;margin:10px auto;border:1px solid var(--border);border-radius:4px}
+  .section-body .cap{display:block;text-align:center;font-size:11.5px;color:var(--muted);font-style:italic;margin-top:-4px;margin-bottom:10px}
+  .section-body .card{background:var(--purple-light);border:1px solid var(--border);border-radius:4px;padding:10px 14px;margin-bottom:10px}
+  .section-body .card b{color:var(--purple-dark)}
+  .section-body .issue{border-inline-end:3px solid var(--blue);background:#fafafd;border-radius:3px;padding:10px 14px;margin-bottom:12px}
+  .section-body table.data-table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:12.5px}
+  .section-body table.data-table th,.section-body table.data-table td{border:1px solid var(--border);padding:6px 9px;text-align:start;vertical-align:top;min-width:40px}
+  .section-body table.data-table th{background:var(--purple);color:#fff;font-weight:700}
+  .section-body table.data-table tbody tr:nth-child(even) td{background:#faf8fd}
+  .section-body table.data-table tr{page-break-inside:avoid;break-inside:avoid}
+  .section-body table.data-table td.cell-active,.section-body table.data-table th.cell-active{outline:2px solid var(--blue);outline-offset:-2px}
+
+  #tableTools{position:absolute;z-index:60;display:none;gap:3px;flex-wrap:wrap;background:var(--purple-dark);padding:4px;border-radius:5px;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+  #tableTools button{border:none;background:#fff;color:var(--purple-dark);font-size:11.5px;font-weight:700;border-radius:3px;padding:3px 7px;cursor:pointer}
+  #tableTools button:hover{background:var(--purple-light)}
+  #tableTools button.danger{color:#a33}
+
+  .approval{border:2px solid var(--purple);background:var(--purple-light);border-radius:4px;padding:14px 20px;margin-top:20px}
+  .approval h3{color:var(--purple-dark);margin:0 0 10px;font-size:15px}
+  .approval .row{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-top:16px;flex-wrap:wrap}
+  .approval .row span{flex:1;min-width:180px}
+  .doc-footer{margin-top:14px;border-top:1px solid var(--border);padding-top:8px;text-align:center;color:var(--muted);font-size:10.5px}
+
+  .add-sec-btn-wrap{text-align:center;margin:14px 0}
+  .add-sec-btn-wrap button{background:var(--purple);color:#fff;border:none;border-radius:20px;padding:8px 22px;font-size:13px;font-weight:700;cursor:pointer}
+  .add-sec-btn-wrap button:hover{background:var(--purple-dark)}
+  .ltr-mode{direction:ltr}
+  .readonly .section-toolbar,.readonly .add-sec-btn-wrap{display:none!important}
+
+  /* ---------- footer ---------- */
+  .appfoot{color:#e6dcf5;font-size:.8rem;margin-top:auto}
+  .appfoot .container{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+  .appfoot .itoc{height:34px;width:auto;background:#fff;border-radius:4px;padding:3px 6px;display:block}
+  .appfoot .ver{font-family:Arial,sans-serif;background:rgba(255,255,255,.14);padding:0 8px;border-radius:3px}
+
+  /* ---------- modals / toast / busy ---------- */
+  .modal{display:none;position:fixed;inset:0;background:rgba(20,10,35,.6);z-index:200;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
+  .modal.on{display:flex}
+  .dlg{background:#fff;border-radius:6px;width:100%;max-width:560px;border-top:5px solid var(--purple);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .dlg.wide{max-width:1000px}
+  .dlg header{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .dlg header h3{margin:0;font-size:16px;color:var(--purple-dark);flex:1}
+  .dlg header .x{background:none;border:0;font-size:22px;cursor:pointer;color:var(--muted);line-height:1}
+  .dlg .body{padding:14px 18px}
+  .dlg .foot{display:flex;gap:8px;justify-content:flex-start;padding:12px 18px;border-top:1px solid var(--line);background:#fbfafd;flex-wrap:wrap}
+  .fld{display:block;margin-bottom:10px}
+  .fld>span{display:block;font-weight:700;font-size:12.5px;margin-bottom:3px;color:var(--purple-dark)}
+  .fld input,.fld textarea,.fld select{width:100%;font-size:13.5px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:#fff;color:var(--ink)}
+  .fld textarea{min-height:90px;resize:vertical;line-height:1.7}
+  .fld small{color:var(--muted);font-size:11.5px}
+  .chk{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;margin:6px 0}
+  .chk input{accent-color:var(--purple);width:16px;height:16px}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;padding:8px 18px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--purple)}
+  .btn.p{background:var(--purple);color:#fff}
+  .btn.p:hover{background:var(--purple-dark)}
+  .btn.s{background:#fff;color:var(--purple)}
+  .btn.s:hover{background:var(--purple-light)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+
+  .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+  .filters input,.filters select{font-size:13px;padding:7px 9px;border:1px solid var(--border);border-radius:var(--radius)}
+  .rtable-wrap{max-height:58vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
+  table.rtable{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.rtable th{position:sticky;top:0;background:var(--purple);color:#fff;text-align:start;padding:7px 8px;font-weight:700;white-space:nowrap}
+  table.rtable td{border-bottom:1px solid #eee6f6;padding:6px 8px;vertical-align:middle}
+  table.rtable tr:hover td{background:#faf7fd}
+  table.rtable .no{font-family:Arial,sans-serif;direction:ltr;white-space:nowrap;color:var(--purple-dark);font-weight:700}
+  table.rtable .acts{white-space:nowrap;display:flex;gap:4px;flex-wrap:wrap}
+  table.rtable .acts button,table.rtable .acts a{font-size:11.5px;padding:3px 8px;border-radius:3px;border:1px solid var(--border);background:#fff;color:var(--purple-dark);cursor:pointer;text-decoration:none;font-weight:700}
+  table.rtable .acts .open{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .st{display:inline-block;padding:0 8px;border-radius:10px;font-size:11px;font-weight:700;background:#eee}
+  .st.s0{background:#FFF8E1;color:#6B5A20}.st.s1{background:var(--blue-light);color:var(--blue)}.st.s2{background:#E3F4E8;color:var(--ok)}
+  .muted{color:var(--muted)}
+  .empty{text-align:center;padding:26px;color:var(--muted)}
+
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--purple-dark);color:#fff;padding:10px 18px;border-radius:6px;font-size:13.5px;z-index:400;transition:transform .25s;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  #toast.on{transform:translateX(-50%) translateY(0)}
+  #toast.err{background:var(--err)}
+  #toast.ok{background:var(--ok)}
+  #busy{display:none;position:fixed;inset:0;background:rgba(255,255,255,.65);z-index:300;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-weight:700;color:var(--purple-dark)}
+  #busy.on{display:flex}
+  .spin{width:38px;height:38px;border:4px solid var(--purple-light);border-top-color:var(--purple);border-radius:50%;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  @media (max-width:760px){
+    .metapanel{grid-template-columns:1fr 1fr;margin:10px 10px 0}
+    .filters{grid-template-columns:1fr 1fr}
+    #doc{padding:10mm 6mm}
+    .tb span.t{display:none}
+  }
+  @media print{
+    .no-print,.brandbar,.appbar,.statusbar,.metapanel,#help,#restoreBanner,#localBanner,.section-toolbar,.add-sec-btn-wrap,.appfoot,.modal,#toast,#busy,#tableTools{display:none!important}
+    body,#page-wrap{background:#fff!important;margin:0;display:block}
+    #doc{box-shadow:none;padding:6mm 4mm}
+    [contenteditable="true"]:hover,[contenteditable="true"]:focus{box-shadow:none;background:transparent}
+    @page{size:A4;margin:14mm 14mm 10mm 14mm}
+  }
+</style>
+</head>
+<body>
+<?!= include('Logos') ?>
+
+<div id="localBanner" class="no-print">وضع محلي: هذه الصفحة غير متصلة بخادم Apps Script — الحفظ في Drive والإرسال بالبريد غير متاحين.</div>
+
+<div class="brandbar no-print"><div class="container">
+  <img data-logo="sru" alt="جامعة سليمان الراجحي">
+  <img data-logo="ictd" alt="الإدارة التنفيذية للاتصالات وتقنية المعلومات">
+</div></div>
+
+<header class="appbar sru-tech-bg no-print">
+  <div class="container row1">
+    <img class="mark" data-logo="itoc" alt="ITOC">
+    <div class="ttl" id="appTitle">منصة التقارير الموحّدة<small>ICTD Unified Reports</small></div>
+    <span class="badge" id="verBadge">v2.1</span>
+    <div class="who">
+      <span class="em" id="whoEmail"></span><span class="role" id="whoRole"></span>
+      <a id="usersLink" href="#" target="_top" style="display:none"><i data-lucide="users"></i> المستخدمون</a>
+    </div>
+  </div>
+  <div class="container tools">
+    <button class="tb" data-cmd="new" title="تقرير جديد (Alt+N)"><i data-lucide="file-plus"></i><span class="t">جديد</span></button>
+    <button class="tb" data-cmd="open" title="فتح / استعادة تقرير محفوظ (Ctrl+O)"><i data-lucide="folder-open"></i><span class="t">فتح تقرير</span></button>
+    <button class="tb primary" data-cmd="save" data-edit title="حفظ في Google Drive (Ctrl+S)"><i data-lucide="save"></i><span class="t">حفظ</span></button>
+    <button class="tb ghost" data-cmd="saveAsNew" data-edit title="حفظ كتقرير جديد برقم جديد"><i data-lucide="copy-plus"></i><span class="t">حفظ كجديد</span></button>
+    <span class="sep"></span>
+    <button class="tb ghost" data-cmd="pdf" title="تنزيل PDF"><i data-lucide="file-down"></i><span class="t">PDF</span></button>
+    <button class="tb ghost" data-cmd="word" title="تنزيل Word"><i data-lucide="file-text"></i><span class="t">Word</span></button>
+    <button class="tb ghost" data-cmd="copies" data-edit title="حفظ نسخ PDF / Word في مجلد التقرير على Drive"><i data-lucide="hard-drive-upload"></i><span class="t">نسخ في Drive</span></button>
+    <button class="tb ghost" data-cmd="mail" title="إرسال بالبريد كـ PDF / Word"><i data-lucide="send"></i><span class="t">إرسال</span></button>
+    <button class="tb ghost" data-cmd="print" title="طباعة / حفظ PDF من المتصفح (بخط Cairo)"><i data-lucide="printer"></i><span class="t">طباعة</span></button>
+    <span class="sep"></span>
+    <button class="tb ghost" data-cmd="addSection" data-edit><i data-lucide="list-plus"></i><span class="t">إضافة قسم</span></button>
+    <button class="tb ghost" data-cmd="dir" title="تبديل اتجاه المستند RTL/LTR"><i data-lucide="arrow-left-right"></i><span class="t">RTL/LTR</span></button>
+  </div>
+</header>
+
+<div class="statusbar no-print"><div class="container">
+  <span class="chipx no new" id="sNo">تقرير جديد — يُرقَّم تلقائيًا عند الحفظ</span>
+  <span class="chipx" id="sRev" style="display:none"></span>
+  <span id="sSaved"></span>
+  <span class="dirty" id="sDirty">● تغييرات غير محفوظة</span>
+  <span style="flex:1"></span>
+  <button class="linkbtn" id="sLink" style="display:none">نسخ رابط التقرير</button>
+  <a class="linkbtn" id="sFolder" target="_blank" rel="noopener" style="display:none">مجلد Drive</a>
+</div></div>
+
+<div class="metapanel no-print">
+  <label>نوع التقرير <select id="mType"></select></label>
+  <label>تاريخ التقرير <input type="date" id="mDate"></label>
+  <label>التصنيف <select id="mClass"></select></label>
+  <label>الحالة <select id="mStatus"></select></label>
+</div>
+
+<div id="restoreBanner" class="no-print">
+  <i data-lucide="history"></i><span id="restoreText"></span>
+  <button class="btn s" id="restoreYes">استعادة</button>
+  <button class="btn s" id="restoreNo">تجاهل</button>
+</div>
+
+<details id="help" class="no-print">
+  <summary>طريقة الاستخدام</summary>
+  انقر على أي نص لتعديله مباشرة (العنوان، العنوان الفرعي، الفقرات...). استخدم شريط الأدوات أعلى كل قسم لإضافة فقرة أو قائمة أو بطاقة أو جدول أو صورة، أو لنقل القسم أو حذفه.
+  <b>الجداول:</b> ضع المؤشر حيث تريد الجدول ثم اضغط «+ جدول»؛ انقر داخل الجدول لإظهار أدوات الصفوف والأعمدة، و Tab للانتقال بين الخلايا.
+  <b>الحفظ:</b> «حفظ» يحفظ التقرير في Google Drive ويسجّله في جدول التقارير، ويمنحه رقمًا تلقائيًا عند أول حفظ. «فتح تقرير» يستعيد أي تقرير محفوظ.
+  <b>التصدير والإرسال:</b> نزّل PDF أو Word، أو احفظ نسخًا منها في مجلد التقرير، أو أرسلها بالبريد مباشرة. يحفظ المتصفح نسخة احتياطية تلقائيًا كل 20 ثانية.
+</details>
+
+<div id="page-wrap">
+<div id="doc" dir="rtl">
+  <div class="doc-header">
+    <div class="logo-slot"><img data-logo="sru" alt="جامعة سليمان الراجحي"></div>
+    <div class="logo-slot"><img data-logo="ictd" alt="الإدارة التنفيذية للاتصالات وتقنية المعلومات"></div>
+  </div>
+
+  <div class="title-block">
+    <h1 data-f="org" contenteditable="true">الإدارة التنفيذية للاتصالات وتقنية المعلومات</h1>
+    <h2 data-f="title" contenteditable="true">عنوان التقرير</h2>
+    <h3 data-f="subtitle" contenteditable="true">العنوان الفرعي / موضوع التقرير</h3>
+    <div class="meta-row">
+      <div class="pill">رقم التقرير: <span class="v" id="pNo">—</span></div>
+      <div class="pill">المراجعة: <span class="v" id="pRev">—</span></div>
+      <div class="pill">التاريخ: <span class="v" id="pDate">—</span></div>
+    </div>
+  </div>
+
+  <div id="sections"></div>
+
+  <div class="add-sec-btn-wrap no-print"><button data-cmd="addSection">+ إضافة قسم جديد</button></div>
+
+  <div class="approval" id="approval"></div>
+
+  <div class="doc-footer" id="docFooter"></div>
+</div>
+</div>
+
+<div id="tableTools" class="no-print" contenteditable="false">
+  <button data-tt="row-above">↑ صف فوق</button>
+  <button data-tt="row-below">↓ صف تحت</button>
+  <button data-tt="col-before">→ عمود قبل</button>
+  <button data-tt="col-after">← عمود بعد</button>
+  <button data-tt="toggle-head">صف العناوين</button>
+  <button data-tt="del-row" class="danger">حذف صف</button>
+  <button data-tt="del-col" class="danger">حذف عمود</button>
+  <button data-tt="del-table" class="danger">🗑 حذف الجدول</button>
+</div>
+
+<footer class="appfoot sru-tech-bg-dark no-print"><div class="container">
+  <a id="hubLink" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener" title="ITOC — IT Operations Center"><img class="itoc" data-logo="itoc" alt="ITOC"></a>
+  <div>مركز العمليات التقنية <b dir="ltr">ITOC</b> — الإدارة التنفيذية للاتصالات وتقنية المعلومات — جامعة سليمان الراجحي © 2026</div>
+  <div>الإصدار <span class="ver" dir="ltr" id="footVer">v2.1</span></div>
+</div></footer>
+
+<!-- ===== فتح / استعادة ===== -->
+<div class="modal no-print" id="openModal"><div class="dlg wide">
+  <header><i data-lucide="folder-open"></i><h3>فتح / استعادة تقرير محفوظ</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <div class="filters">
+      <input id="fQ" type="search" placeholder="بحث برقم التقرير أو العنوان أو المُعِد...">
+      <select id="fType"><option value="">كل الأنواع</option></select>
+      <select id="fStatus"><option value="">كل الحالات</option></select>
+      <select id="fYear"><option value="">كل السنوات</option></select>
+    </div>
+    <label class="chk" id="fArchWrap" style="display:none"><input type="checkbox" id="fArch"> عرض التقارير المؤرشفة</label>
+    <div class="rtable-wrap"><table class="rtable">
+      <thead><tr><th>رقم التقرير</th><th>العنوان</th><th>النوع</th><th>التاريخ</th><th>الحالة</th><th>آخر تعديل</th><th>إجراءات</th></tr></thead>
+      <tbody id="rBody"><tr><td colspan="7" class="empty">جارٍ التحميل...</td></tr></tbody>
+    </table></div>
+    <div class="muted" id="rCount" style="margin-top:6px;font-size:12px"></div>
+  </div>
+</div></div>
+
+<!-- ===== إرسال بالبريد ===== -->
+<div class="modal no-print" id="mailModal"><div class="dlg">
+  <header><i data-lucide="send"></i><h3>إرسال التقرير بالبريد</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <label class="fld"><span>إلى</span><input id="mTo" type="text" dir="ltr" placeholder="name@sr.edu.sa, name2@sr.edu.sa"><small id="mDomHint"></small></label>
+    <label class="fld"><span>نسخة (CC)</span><input id="mCc" type="text" dir="ltr"></label>
+    <label class="fld"><span>الموضوع</span><input id="mSubject" type="text"></label>
+    <label class="fld"><span>نص الرسالة</span><textarea id="mMsg"></textarea></label>
+    <div class="chk"><input type="checkbox" id="mPdf" checked> <label for="mPdf">إرفاق PDF</label></div>
+    <div class="chk"><input type="checkbox" id="mWord"> <label for="mWord">إرفاق Word (.doc)</label></div>
+    <div class="chk" id="mSaveWrap"><input type="checkbox" id="mSave" checked> <label for="mSave">حفظ نسخ المرفقات في مجلد التقرير على Drive</label></div>
+  </div>
+  <div class="foot"><button class="btn p" id="mSend"><i data-lucide="send"></i> إرسال</button><button class="btn s" data-close>إلغاء</button></div>
+</div></div>
+
+<!-- ===== نسخ في Drive ===== -->
+<div class="modal no-print" id="copiesModal"><div class="dlg">
+  <header><i data-lucide="hard-drive-upload"></i><h3>حفظ نسخ في مجلد التقرير على Drive</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <p class="muted" style="margin-top:0">تُحفظ النسخ باسم رقم التقرير وتحلّ محل النسخ السابقة بنفس الاسم، وتُضاف روابطها إلى جدول التقارير.</p>
+    <div class="chk"><input type="checkbox" id="cPdf" checked> <label for="cPdf">PDF</label></div>
+    <div class="chk"><input type="checkbox" id="cWord" checked> <label for="cWord">Word (.doc)</label></div>
+    <div id="cResult" style="margin-top:8px"></div>
+  </div>
+  <div class="foot"><button class="btn p" id="cGo"><i data-lucide="hard-drive-upload"></i> حفظ النسخ</button><button class="btn s" data-close>إغلاق</button></div>
+</div></div>
+
+<div id="toast"></div>
+<div id="busy"><div class="spin"></div><div id="busyText">جارٍ التنفيذ...</div></div>
+
+<script>
+var BOOT = <?!= bootJson ?>;
+</script>
+<script>
+(function(){
+  'use strict';
+  /* =================================================================
+     0) Helpers & server bridge
+     ================================================================= */
+  var $ = function(s, r){ return (r || document).querySelector(s); };
+  var $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var HAS_SERVER = typeof google !== 'undefined' && google.script && google.script.run;
+  var CAN_EDIT = BOOT.role === 'admin' || BOOT.role === 'editor';
+  var AUTOSAVE_KEY = 'sru_ictd_report_autosave_v2';
+  var LABELS = ["أولاً","ثانيًا","ثالثًا","رابعًا","خامسًا","سادسًا","سابعًا","ثامنًا","تاسعًا","عاشرًا","حادي عشر","ثاني عشر","ثالث عشر","رابع عشر","خامس عشر"];
+  var ROLE_AR = { admin:'مدير النظام', editor:'محرّر', viewer:'مطّلع' };
+
+  function server(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function(resolve, reject){
+      if (!HAS_SERVER) { reject(new Error('الخادم غير متاح في الوضع المحلي')); return; }
+      var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(function(e){ reject(e instanceof Error ? e : new Error(String(e && e.message || e))); });
+      r[fn].apply(r, args);
+    });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var toastT;
+  function toast(msg, kind){
+    var t = $('#toast'); t.textContent = msg; t.className = 'on ' + (kind || '');
+    clearTimeout(toastT); toastT = setTimeout(function(){ t.className = ''; }, kind === 'err' ? 7000 : 3500);
+  }
+  function busy(on, text){ $('#busyText').textContent = text || 'جارٍ التنفيذ...'; $('#busy').classList.toggle('on', !!on); }
+  function icons(){ try { if (window.lucide) lucide.createIcons(); } catch(e){} }
+  function todayISO(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+  function fmtDate(iso){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? (m[3] + '/' + m[2] + '/' + m[1] + 'م') : '—'; }
+  function textOf(el){ return (el ? el.innerText : '').replace(/\s+/g, ' ').trim(); }
+  function fileSafe(s){ return String(s || 'report').replace(/[\\/:*?"<>|#%\r\n\t]+/g, '_').trim().slice(0, 90) || 'report'; }
+  function download(blob, name){
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function b64ToBlob(b64, type){
+    var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i);
+    return new Blob([u], { type: type });
+  }
+
+  /* =================================================================
+     1) State
+     ================================================================= */
+  var S = { reportNo:'', revision:0, rec:null, dirty:false, loading:false };
+
+  function setDirty(v){
+    if (S.loading) return;
+    S.dirty = v; $('#sDirty').classList.toggle('on', !!v);
+  }
+  function refreshStatus(){
+    var no = S.reportNo;
+    var sNo = $('#sNo');
+    sNo.textContent = no || 'تقرير جديد — يُرقَّم تلقائيًا عند الحفظ';
+    sNo.classList.toggle('new', !no);
+    $('#sRev').style.display = no ? '' : 'none';
+    $('#sRev').textContent = 'المراجعة ' + (S.revision || 0) + (S.rec && S.rec.status ? ' · ' + S.rec.status : '');
+    $('#sSaved').textContent = S.rec && S.rec.updatedAt ? ('آخر حفظ: ' + S.rec.updatedAt + ' — ' + (S.rec.updatedBy || '')) : '';
+    $('#sLink').style.display = no ? '' : 'none';
+    var f = $('#sFolder');
+    if (S.rec && S.rec.folderUrl) { f.href = S.rec.folderUrl; f.style.display = ''; } else f.style.display = 'none';
+    $('#pNo').textContent = no || '—';
+    $('#pRev').textContent = no ? String(S.revision) : '—';
+    $('#pDate').textContent = fmtDate($('#mDate').value);
+    $('#docFooter').textContent = 'جامعة سليمان الراجحي — الإدارة التنفيذية للاتصالات وتقنية المعلومات  |  ' +
+      (no || 'مسودة غير مرقّمة') + '  ·  التصنيف: ' + $('#mClass').value + '  ·  منصة التقارير v' + BOOT.version;
+    try { if (HAS_SERVER && google.script.history) google.script.history.replace(null, no ? { report: no } : {}); } catch(e){}
+  }
+
+  /* =================================================================
+     2) HTML sanitizer — used on paste and when restoring saved content
+     ================================================================= */
+  var ALLOWED = { P:1, BR:1, B:1, STRONG:1, I:1, EM:1, U:1, S:1, SUB:1, SUP:1, UL:1, OL:1, LI:1, TABLE:1, THEAD:1, TBODY:1, TR:1, TH:1, TD:1,
+                  IMG:1, A:1, SPAN:1, DIV:1, H4:1, H5:1, BLOCKQUOTE:1, HR:1 };
+  var KEEP_CLASS = { 'card':1, 'issue':1, 'cap':1, 'data-table':1, 'row':1 };
+  function cleanNode(node, paste){
+    $$('*', node).reverse().forEach(function(el){
+      var tag = el.tagName;
+      if (!ALLOWED[tag]) {
+        if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|LINK|META|TITLE|SVG|MATH|FORM|INPUT|BUTTON|SELECT|TEXTAREA|NOSCRIPT|TEMPLATE)$/.test(tag)) { el.remove(); return; }
+        if (/^H[1-3]$/.test(tag)) { var p = document.createElement('p'); var b = document.createElement('b'); while (el.firstChild) b.appendChild(el.firstChild); p.appendChild(b); el.replaceWith(p); return; }
+        el.replaceWith.apply(el, Array.prototype.slice.call(el.childNodes)); return;
+      }
+      Array.prototype.slice.call(el.attributes).forEach(function(a){
+        var n = a.name.toLowerCase(), v = a.value;
+        var ok = false;
+        if (n === 'class' && !paste) { var cls = v.split(/\s+/).filter(function(c){ return KEEP_CLASS[c]; }); if (cls.length) { el.setAttribute('class', cls.join(' ')); ok = true; } }
+        else if (n === 'contenteditable' && !paste) ok = (v === 'true' || v === 'false');
+        else if (n === 'src' && tag === 'IMG') ok = /^(data:image\/(png|jpe?g|gif|webp);base64,|https:\/\/)/i.test(v);
+        else if (n === 'href' && tag === 'A') ok = /^(https?:|mailto:)/i.test(v);
+        else if ((n === 'colspan' || n === 'rowspan') && /^\d{1,2}$/.test(v)) ok = true;
+        else if (n === 'dir' && /^(rtl|ltr|auto)$/.test(v)) ok = true;
+        else if (n === 'alt' || n === 'title') ok = true;
+        if (!ok) el.removeAttribute(a.name);
+      });
+      if (tag === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener'); }
+      if (tag === 'TABLE') el.className = 'data-table';
+      if (paste && (tag === 'SPAN' || tag === 'DIV') && !el.attributes.length) {
+        if (tag === 'DIV') { var p2 = document.createElement('p'); while (el.firstChild) p2.appendChild(el.firstChild); el.replaceWith(p2); }
+        else el.replaceWith.apply(el, Array.prototype.slice.call(el.childNodes));
+      }
+    });
+    return node;
+  }
+  function cleanHtml(html, paste){
+    var doc = new DOMParser().parseFromString('<body>' + (html || '') + '</body>', 'text/html');
+    return cleanNode(doc.body, paste).innerHTML;
+  }
+
+  /* =================================================================
+     3) Document model: sections, default content, collect/render
+     ================================================================= */
+  var SECTION_TOOLBAR =
+    '<div class="section-toolbar no-print" contenteditable="false">' +
+      '<button data-action="ins-p">+ فقرة</button>' +
+      '<button data-action="ins-ul">+ قائمة نقطية</button>' +
+      '<button data-action="ins-ol">+ قائمة مرقّمة</button>' +
+      '<button data-action="ins-card">+ بطاقة</button>' +
+      '<button data-action="ins-issue">+ صندوق ملاحظة</button>' +
+      '<button data-action="ins-table">+ جدول</button>' +
+      '<label>+ صورة<input type="file" accept="image/*" style="display:none" data-action="ins-img"></label>' +
+      '<button data-action="mv-up" class="mv" title="نقل القسم لأعلى">▲</button>' +
+      '<button data-action="mv-down" class="mv" title="نقل القسم لأسفل">▼</button>' +
+      '<button data-action="del-section" class="del-sec">🗑 حذف القسم</button>' +
+    '</div>';
+
+  function sectionEl(s){
+    var block = document.createElement('div');
+    block.className = 'section-block';
+    block.innerHTML =
+      '<div class="section-bar"><span class="chip" contenteditable="true"></span><span class="heading" contenteditable="true"></span></div>' +
+      SECTION_TOOLBAR + '<div class="section-body" contenteditable="true"></div>';
+    $('.chip', block).textContent = s.chip || '';
+    $('.heading', block).textContent = s.heading || '';
+    $('.section-body', block).innerHTML = cleanHtml(s.html || '<p>اكتب هنا...</p>');
+    return block;
+  }
+  function renumber(){
+    $$('#sections .section-block').forEach(function(b, i){
+      var chip = $('.chip', b);
+      if (!chip.textContent.trim() || LABELS.indexOf(chip.textContent.trim()) !== -1) chip.textContent = LABELS[i] || String(i + 1);
+    });
+  }
+
+  var DEFAULT_APPROVAL =
+    '<h3 contenteditable="true">اعتماد التقرير</h3>' +
+    '<div contenteditable="true" style="font-weight:700;font-size:13px;">المسمى الوظيفي للمعتمد</div>' +
+    '<div contenteditable="true" style="font-size:13px;margin-top:4px;">الاسم: ..............................</div>' +
+    '<div class="row"><span contenteditable="true">التوقيع: ..................................................</span>' +
+    '<span contenteditable="true">التاريخ: ..................................................</span></div>';
+
+  function defaultContent(){
+    return {
+      org: 'الإدارة التنفيذية للاتصالات وتقنية المعلومات',
+      title: 'عنوان التقرير',
+      subtitle: 'العنوان الفرعي / موضوع التقرير',
+      dir: 'rtl',
+      sections: [
+        { chip:'أولاً', heading:'المقدمة', html:'<p>اكتب مقدمة التقرير هنا: الجهة، والمناسبة، والتاريخ، والهدف من التقرير.</p>' },
+        { chip:'ثانيًا', heading:'المحاور الرئيسية', html:
+          '<table class="data-table"><thead><tr><th>م</th><th>المحور</th><th>الوصف والمتطلبات</th><th>الإجراء الموصى به</th></tr></thead>' +
+          '<tbody><tr><td>1</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr><tr><td>2</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr></tbody></table><p><br></p>' },
+        { chip:'ثالثًا', heading:'التوصيات', html:'<ol><li>توصية أولى</li><li>توصية ثانية</li></ol>' },
+        { chip:'رابعًا', heading:'الشواهد', html:'<p>أضف صور الشواهد هنا عبر زر «+ صورة»، مع كتابة وصف مختصر أسفل كل صورة.</p>' }
+      ],
+      approval: DEFAULT_APPROVAL
+    };
+  }
+
+  function render(content, meta){
+    S.loading = true;
+    content = content || defaultContent();
+    meta = meta || {};
+    $('[data-f="org"]').textContent = content.org || 'الإدارة التنفيذية للاتصالات وتقنية المعلومات';
+    $('[data-f="title"]').textContent = meta.title || content.title || '';
+    $('[data-f="subtitle"]').textContent = meta.subtitle != null && meta.subtitle !== '' ? meta.subtitle : (content.subtitle || '');
+    var box = $('#sections'); box.innerHTML = '';
+    (content.sections || []).forEach(function(s){ box.appendChild(sectionEl(s)); });
+    $('#approval').innerHTML = cleanHtml(content.approval || DEFAULT_APPROVAL);
+    setDir(content.dir === 'ltr');
+    $('#mType').value = meta.type || BOOT.types[0];
+    $('#mDate').value = meta.reportDate || todayISO();
+    $('#mClass').value = meta.classification || 'داخلي';
+    $('#mStatus').value = meta.status || BOOT.statuses[0];
+    applyRole();
+    refreshStatus();
+    S.loading = false;
+    setDirty(false);
+  }
+
+  function collect(){
+    var sections = $$('#sections .section-block').map(function(b){
+      return { chip: textOf($('.chip', b)), heading: textOf($('.heading', b)), html: cleanHtml($('.section-body', b).innerHTML) };
+    });
+    var approval = $('#approval').cloneNode(true);
+    $$('.cell-active', document).forEach(function(c){ c.classList.remove('cell-active'); });
+    return {
+      meta: {
+        title: textOf($('[data-f="title"]')), subtitle: textOf($('[data-f="subtitle"]')),
+        type: $('#mType').value, reportDate: $('#mDate').value,
+        classification: $('#mClass').value, status: $('#mStatus').value
+      },
+      content: {
+        v: 1, org: textOf($('[data-f="org"]')), title: textOf($('[data-f="title"]')), subtitle: textOf($('[data-f="subtitle"]')),
+        dir: $('#doc').classList.contains('ltr-mode') ? 'ltr' : 'rtl',
+        sections: sections, approval: cleanHtml(approval.innerHTML)
+      }
+    };
+  }
+
+  function setDir(ltr){
+    var d = $('#doc');
+    d.classList.toggle('ltr-mode', !!ltr);
+    d.setAttribute('dir', ltr ? 'ltr' : 'rtl');
+  }
+
+  function applyRole(){
+    var ro = !CAN_EDIT;
+    $('#doc').classList.toggle('readonly', ro);
+    $$('#doc [contenteditable]').forEach(function(el){ if (!el.closest('.section-toolbar')) el.setAttribute('contenteditable', ro ? 'false' : 'true'); });
+    $$('[data-edit]').forEach(function(b){ b.disabled = ro || (!HAS_SERVER && b.getAttribute('data-cmd') !== 'addSection'); });
+    $$('.metapanel select, .metapanel input').forEach(function(el){ el.disabled = ro; });
+  }
+
+  /* =================================================================
+     4) Editor: insert blocks, tables, images (ported from template v1.3)
+     ================================================================= */
+  var lastFocusedBody = null, savedRange = null, activeCell = null;
+  document.addEventListener('focusin', function(e){ var b = e.target.closest && e.target.closest('.section-body'); if (b) lastFocusedBody = b; });
+
+  function placeCaretAtEnd(el){
+    el.focus();
+    var range = document.createRange(); range.selectNodeContents(el); range.collapse(false);
+    var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  }
+  function insertHTMLAtEnd(body, html){
+    if (!body) { toast('انقر أولًا داخل القسم الذي تريد الإضافة إليه.', 'err'); return; }
+    var div = document.createElement('div'); div.innerHTML = html;
+    while (div.firstChild) body.appendChild(div.firstChild);
+    placeCaretAtEnd(body); setDirty(true);
+  }
+
+  document.addEventListener('selectionchange', function(){
+    var sel = window.getSelection();
+    if (sel.rangeCount) {
+      var r = sel.getRangeAt(0);
+      var n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
+      if (n && n.closest && n.closest('.section-body')) savedRange = r.cloneRange();
+    }
+    updateTableTools();
+  });
+
+  function buildTable(rows, cols){
+    var h = '<table class="data-table"><thead><tr>';
+    for (var c = 0; c < cols; c++) h += '<th>عنوان ' + (c + 1) + '</th>';
+    h += '</tr></thead><tbody>';
+    for (var r = 0; r < rows; r++) { h += '<tr>'; for (var k = 0; k < cols; k++) h += '<td>&nbsp;</td>'; h += '</tr>'; }
+    return h + '</tbody></table>';
+  }
+  function insertTable(body){
+    if (!body) { toast('انقر أولًا داخل القسم الذي تريد الإضافة إليه.', 'err'); return; }
+    var spec = prompt('أدخل عدد الصفوف × عدد الأعمدة (بدون صف العناوين)، مثال: 3×4', '3×3');
+    if (spec === null) return;
+    var m = spec.match(/(\d+)\s*[×xX*,\s]\s*(\d+)/);
+    var rows = m ? Math.min(Math.max(+m[1], 1), 50) : 3;
+    var cols = m ? Math.min(Math.max(+m[2], 1), 10) : 3;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = buildTable(rows, cols) + '<p><br></p>';
+    var table = wrap.firstChild, after = wrap.lastChild;
+    var r = savedRange, inBody = r && body.contains(r.startContainer);
+    if (inBody) {
+      var n = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode;
+      var block = n;
+      while (block && block.parentNode !== body) block = block.parentNode;
+      if (block && block !== body) {
+        var inTable = n.closest('table.data-table');
+        var isEmptyP = block.tagName === 'P' && !block.textContent.trim() && !inTable;
+        if (!inTable && block.tagName === 'P' && !isEmptyP) {
+          var tail = document.createRange();
+          tail.setStart(r.startContainer, r.startOffset);
+          tail.setEndAfter(block.lastChild || block);
+          var frag = tail.extractContents(), p2 = document.createElement('p');
+          p2.appendChild(frag);
+          if (!p2.textContent.trim()) p2.innerHTML = '<br>';
+          block.after(table); table.after(p2); after = p2;
+          if (!block.textContent.trim()) block.remove();
+        } else if (isEmptyP) { block.replaceWith(table); table.after(after); }
+        else { block.after(table); table.after(after); }
+      } else { body.appendChild(table); body.appendChild(after); }
+    } else { body.appendChild(table); body.appendChild(after); }
+    var first = table.querySelector('td');
+    body.focus();
+    var rg = document.createRange(); rg.selectNodeContents(first); rg.collapse(true);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(rg);
+    setDirty(true);
+  }
+
+  function currentCell(){
+    var sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    var n = sel.anchorNode; if (!n) return null;
+    n = n.nodeType === 1 ? n : n.parentNode;
+    var cell = n.closest && n.closest('table.data-table td, table.data-table th');
+    return cell && cell.closest('.section-body') && CAN_EDIT ? cell : null;
+  }
+  function updateTableTools(){
+    var tools = $('#tableTools'), cell = currentCell();
+    $$('.cell-active').forEach(function(c){ if (c !== cell) c.classList.remove('cell-active'); });
+    if (!cell) { if (!tools.matches(':hover')) { tools.style.display = 'none'; activeCell = null; } return; }
+    activeCell = cell; cell.classList.add('cell-active');
+    var t = cell.closest('table').getBoundingClientRect();
+    tools.style.display = 'flex';
+    tools.style.top = (window.scrollY + t.top - tools.offsetHeight - 6) + 'px';
+    tools.style.left = (window.scrollX + t.left) + 'px';
+    tools.style.maxWidth = t.width + 'px';
+  }
+  window.addEventListener('scroll', updateTableTools);
+  window.addEventListener('resize', updateTableTools);
+  function colIndex(cell){ return Array.prototype.indexOf.call(cell.parentNode.children, cell); }
+  function newCell(tag, isHead){ var c = document.createElement(tag); c.innerHTML = isHead ? 'عنوان' : '&nbsp;'; return c; }
+
+  $('#tableTools').addEventListener('mousedown', function(e){ e.preventDefault(); });
+  $('#tableTools').addEventListener('click', function(e){
+    var b = e.target.closest('[data-tt]'); if (!b || !activeCell) return;
+    var act = b.getAttribute('data-tt'), cell = activeCell, row = cell.parentNode;
+    var table = cell.closest('table'), idx = colIndex(cell);
+    var allRows = table.querySelectorAll('tr'), tbody = table.tBodies[0];
+    if (!tbody) { tbody = document.createElement('tbody'); table.appendChild(tbody); }
+    if (act === 'row-above' || act === 'row-below') {
+      var nr = document.createElement('tr');
+      for (var i = 0; i < row.children.length; i++) nr.appendChild(newCell('td', false));
+      if (row.parentNode.tagName === 'THEAD') tbody.insertBefore(nr, tbody.firstChild);
+      else if (act === 'row-above') row.before(nr); else row.after(nr);
+    } else if (act === 'col-before' || act === 'col-after') {
+      allRows.forEach(function(tr){
+        var ref = tr.children[idx]; if (!ref) return;
+        var c = newCell(ref.tagName.toLowerCase(), ref.tagName === 'TH');
+        if (act === 'col-before') ref.before(c); else ref.after(c);
+      });
+    } else if (act === 'toggle-head') {
+      var thead = table.tHead;
+      if (thead) {
+        var hr = thead.rows[0], plain = document.createElement('tr');
+        Array.prototype.forEach.call(hr.children, function(th){ var td = document.createElement('td'); td.innerHTML = th.innerHTML; plain.appendChild(td); });
+        tbody.insertBefore(plain, tbody.firstChild); thead.remove();
+      } else if (tbody.rows.length) {
+        var fr = tbody.rows[0], th2 = document.createElement('thead'), hr2 = document.createElement('tr');
+        Array.prototype.forEach.call(fr.children, function(td){ var th = document.createElement('th'); th.innerHTML = td.innerHTML; hr2.appendChild(th); });
+        th2.appendChild(hr2); table.insertBefore(th2, tbody);
+        if (tbody.rows.length > 1) fr.remove(); else fr.querySelectorAll('td').forEach(function(td){ td.innerHTML = '&nbsp;'; });
+      }
+    } else if (act === 'del-row') {
+      if (table.querySelectorAll('tr').length <= 1) table.remove();
+      else { row.remove(); if (!tbody.rows.length) { var er = document.createElement('tr'); for (var j = 0; j < table.rows[0].children.length; j++) er.appendChild(newCell('td', false)); tbody.appendChild(er); } }
+    } else if (act === 'del-col') {
+      if (row.children.length <= 1) table.remove();
+      else allRows.forEach(function(tr){ if (tr.children[idx]) tr.children[idx].remove(); });
+    } else if (act === 'del-table') {
+      if (confirm('هل تريد حذف الجدول؟')) table.remove();
+    }
+    $$('.cell-active').forEach(function(c){ c.classList.remove('cell-active'); });
+    activeCell = null; $('#tableTools').style.display = 'none';
+    setDirty(true);
+  });
+
+  document.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) { e.preventDefault(); if (CAN_EDIT) cmd('save'); return; }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); cmd('open'); return; }
+    if (e.altKey && (e.key === 'n' || e.key === 'N')) { e.preventDefault(); cmd('new'); return; }
+    if (e.key === 'Escape') { $$('.modal.on').forEach(function(m){ m.classList.remove('on'); }); return; }
+    if (e.key !== 'Tab') return;
+    var cell = currentCell(); if (!cell) return;
+    e.preventDefault();
+    var cells = Array.prototype.slice.call(cell.closest('table').querySelectorAll('th,td'));
+    var i = cells.indexOf(cell) + (e.shiftKey ? -1 : 1);
+    if (i >= cells.length) {
+      var tr = document.createElement('tr');
+      for (var k = 0; k < cell.parentNode.children.length; k++) tr.appendChild(newCell('td', false));
+      cell.closest('table').tBodies[0].appendChild(tr); cells.push.apply(cells, tr.children);
+    }
+    if (i < 0) return;
+    var rg = document.createRange(); rg.selectNodeContents(cells[i]);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(rg);
+  });
+
+  /* Images are downscaled before insertion to keep Drive files and e-mails light */
+  function compressImage(file){
+    return new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onerror = reject;
+      fr.onload = function(){
+        var src = fr.result;
+        if (/image\/(gif|svg)/.test(file.type) || file.size < 200 * 1024) { resolve(src); return; }
+        var img = new Image();
+        img.onerror = function(){ resolve(src); };
+        img.onload = function(){
+          var max = 1400, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          var out = c.toDataURL('image/jpeg', 0.85);
+          resolve(out.length < src.length ? out : src);
+        };
+        img.src = src;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* Paste: keep structure (paragraphs, lists, tables, bold) and drop Word/web styling */
+  document.addEventListener('paste', function(e){
+    var target = e.target.closest && e.target.closest('[contenteditable="true"]');
+    if (!target) return;
+    var cd = e.clipboardData; if (!cd) return;
+    var isBody = !!target.closest('.section-body') || !!target.closest('.approval');
+    var html = cd.getData('text/html'), text = cd.getData('text/plain');
+    e.preventDefault();
+    if (isBody && html) document.execCommand('insertHTML', false, cleanHtml(html.replace(/<!--[\s\S]*?-->/g, ''), true));
+    else document.execCommand('insertText', false, text || '');
+    setDirty(true);
+  });
+
+  function addSection(){
+    var box = $('#sections');
+    var b = sectionEl({ chip: LABELS[box.children.length] || '', heading: 'عنوان القسم الجديد', html: '<p>اكتب هنا...</p>' });
+    box.appendChild(b); renumber(); icons();
+    placeCaretAtEnd($('.section-body', b)); b.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setDirty(true);
+  }
+
+  document.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-action]');
+    if (!btn || btn.tagName === 'INPUT') return;
+    var action = btn.getAttribute('data-action');
+    var section = btn.closest('.section-block');
+    var body = section ? $('.section-body', section) : lastFocusedBody;
+    if (action === 'del-section') { if (confirm('هل تريد حذف هذا القسم بالكامل؟')) { section.remove(); renumber(); setDirty(true); } }
+    else if (action === 'mv-up') { if (section.previousElementSibling) { section.parentNode.insertBefore(section, section.previousElementSibling); renumber(); setDirty(true); } }
+    else if (action === 'mv-down') { if (section.nextElementSibling) { section.parentNode.insertBefore(section.nextElementSibling, section); renumber(); setDirty(true); } }
+    else if (action === 'ins-p') insertHTMLAtEnd(body, '<p>فقرة جديدة...</p>');
+    else if (action === 'ins-ul') insertHTMLAtEnd(body, '<ul><li>عنصر أول</li><li>عنصر ثانٍ</li></ul>');
+    else if (action === 'ins-ol') insertHTMLAtEnd(body, '<ol><li>خطوة أولى</li><li>خطوة ثانية</li></ol>');
+    else if (action === 'ins-card') insertHTMLAtEnd(body, '<div class="card"><b>عنوان البطاقة</b><div>نص البطاقة هنا...</div></div>');
+    else if (action === 'ins-issue') insertHTMLAtEnd(body, '<div class="issue"><b>عنوان الملاحظة</b><p>تفاصيل الملاحظة أو التحدي...</p></div>');
+    else if (action === 'ins-table') insertTable(body);
+  });
+
+  document.addEventListener('change', function(e){
+    var input = e.target;
+    if (input.matches('input[type=file][data-action="ins-img"]')) {
+      var body = $('.section-body', input.closest('.section-block'));
+      var file = input.files[0];
+      if (file) compressImage(file).then(function(dataUrl){
+        insertHTMLAtEnd(body, '<img src="' + dataUrl + '" alt=""><span class="cap">وصف الصورة</span>');
+      }).catch(function(){ toast('تعذّر قراءة الصورة', 'err'); });
+      input.value = '';
+    }
+  });
+
+  $('#doc').addEventListener('input', function(){ setDirty(true); });
+  ['#mType', '#mDate', '#mClass', '#mStatus'].forEach(function(id){
+    $(id).addEventListener('change', function(){ refreshStatus(); setDirty(true); });
+  });
+
+  /* =================================================================
+     5) Export builders — one table-based HTML for Word (.doc) and server PDF
+     ================================================================= */
+  function twoCellTable(cellA, cellB, opts){
+    opts = opts || {};
+    var table = document.createElement('table');
+    table.setAttribute('width', '100%'); table.setAttribute('dir', opts.dir || 'rtl');
+    table.setAttribute('cellpadding', '0'); table.setAttribute('cellspacing', '0');
+    table.style.borderCollapse = 'collapse'; table.style.width = '100%';
+    if (opts.bgcolor) { table.setAttribute('bgcolor', opts.bgcolor); table.style.background = opts.bgcolor; }
+    if (opts.tableStyle) table.style.cssText += opts.tableStyle;
+    var tr = document.createElement('tr'), tdA = document.createElement('td'), tdB = document.createElement('td');
+    tdA.appendChild(cellA); tdB.appendChild(cellB);
+    if (opts.tdAStyle) tdA.style.cssText = opts.tdAStyle;
+    if (opts.tdBStyle) tdB.style.cssText = opts.tdBStyle;
+    if (opts.bgcolor) { tdA.setAttribute('bgcolor', opts.bgcolor); tdB.setAttribute('bgcolor', opts.bgcolor); }
+    tr.appendChild(tdA); tr.appendChild(tdB); table.appendChild(tr);
+    return table;
+  }
+
+  function rebuildLayoutAsTables(docEl, ltr){
+    var start = ltr ? 'left' : 'right', end = ltr ? 'right' : 'left';
+    var header = docEl.querySelector('.doc-header');
+    if (header) {
+      var slots = header.querySelectorAll('.logo-slot');
+      if (slots.length === 2) {
+        var t = twoCellTable(slots[0], slots[1], {
+          dir: ltr ? 'ltr' : 'rtl',
+          tdAStyle: 'text-align:' + start + ';vertical-align:middle;width:50%;',
+          tdBStyle: 'text-align:' + end + ';vertical-align:middle;width:50%;'
+        });
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'border-bottom:3px solid #0A6EAA;padding-bottom:10px;margin-bottom:20px;';
+        wrap.appendChild(t); header.replaceWith(wrap);
+      }
+    }
+    var h1 = docEl.querySelector('.title-block h1'), h2 = docEl.querySelector('.title-block h2'), h3 = docEl.querySelector('.title-block h3');
+    if (h1) h1.style.cssText = 'color:#3A1464;font-size:20pt;font-weight:bold;text-align:center;margin:6px 0 10px;';
+    if (h2) h2.style.cssText = 'color:#501E8C;font-size:16pt;font-weight:bold;text-align:' + start + ';margin:0 0 6px;';
+    if (h3) h3.style.cssText = 'color:#3A1464;font-size:12pt;font-weight:bold;text-align:' + start + ';margin:0 0 14px;';
+    var mr = docEl.querySelector('.meta-row');
+    if (mr) {
+      var mt = document.createElement('table');
+      mt.setAttribute('align', 'center'); mt.setAttribute('cellspacing', '8'); mt.setAttribute('cellpadding', '0');
+      mt.style.cssText = 'margin:0 auto 16px auto;border-collapse:separate;';
+      var mtr = document.createElement('tr');
+      $$('.pill', mr).forEach(function(p){
+        var td = document.createElement('td');
+        td.setAttribute('bgcolor', '#F0EBF8');
+        td.style.cssText = 'background:#F0EBF8;border:1px solid #D9CFEE;color:#3A1464;font-weight:bold;font-size:10pt;padding:6px 18px;text-align:center;white-space:nowrap;';
+        td.textContent = p.textContent.replace(/\s+/g, ' ').trim();
+        mtr.appendChild(td);
+      });
+      mt.appendChild(mtr); mr.replaceWith(mt);
+    }
+    docEl.querySelectorAll('.section-bar').forEach(function(bar){
+      var chip = bar.querySelector('.chip'), heading = bar.querySelector('.heading');
+      if (!chip || !heading) return;
+      var t = twoCellTable(chip, heading, {
+        bgcolor: '#501E8C', dir: ltr ? 'ltr' : 'rtl', tableStyle: 'margin:16px 0 6px 0;',
+        tdAStyle: 'text-align:center;vertical-align:middle;padding:8px 14px;white-space:nowrap;width:1%;background:#501E8C;',
+        tdBStyle: 'text-align:' + start + ';vertical-align:middle;padding:8px 10px;color:#ffffff;font-weight:bold;font-size:12pt;background:#501E8C;'
+      });
+      chip.style.cssText = 'background:#ffffff;color:#3A1464;font-weight:bold;font-size:9.5pt;padding:2px 10px;display:inline-block;';
+      bar.replaceWith(t);
+    });
+    function boxify(el, bgcolor, accentColor){
+      var cell = document.createElement('td');
+      while (el.firstChild) cell.appendChild(el.firstChild);
+      cell.style.cssText = 'padding:10px 14px;border:1px solid #D9CFEE;background:' + bgcolor + ';';
+      cell.setAttribute('bgcolor', bgcolor);
+      var tr = document.createElement('tr');
+      if (accentColor) {
+        var a = document.createElement('td');
+        a.setAttribute('bgcolor', accentColor); a.setAttribute('width', '4');
+        a.style.cssText = 'width:4px;padding:0;background:' + accentColor + ';font-size:1px;';
+        a.innerHTML = '&nbsp;';
+        if (ltr) tr.appendChild(a);
+        tr.appendChild(cell);
+        if (!ltr) tr.appendChild(a);
+      } else tr.appendChild(cell);
+      var table = document.createElement('table');
+      table.setAttribute('width', '100%'); table.setAttribute('cellpadding', '0'); table.setAttribute('cellspacing', '0');
+      table.style.cssText = 'width:100%;border-collapse:collapse;margin-bottom:10px;';
+      table.appendChild(tr); el.replaceWith(table);
+    }
+    docEl.querySelectorAll('.card').forEach(function(el){ boxify(el, '#F0EBF8', null); });
+    docEl.querySelectorAll('.issue').forEach(function(el){ boxify(el, '#FAFAFD', '#0A6EAA'); });
+    docEl.querySelectorAll('.approval .row').forEach(function(row){
+      var spans = row.querySelectorAll('span'); if (spans.length !== 2) return;
+      row.replaceWith(twoCellTable(spans[0], spans[1], {
+        dir: ltr ? 'ltr' : 'rtl',
+        tdAStyle: 'text-align:' + start + ';vertical-align:top;width:50%;font-size:11pt;padding-top:14px;',
+        tdBStyle: 'text-align:' + end + ';vertical-align:top;width:50%;font-size:11pt;padding-top:14px;'
+      }));
+    });
+    var approval = docEl.querySelector('.approval');
+    if (approval) {
+      var h = approval.querySelector('h3'); if (h) h.style.cssText = 'color:#3A1464;font-size:13pt;margin:0 0 8px;';
+      var inner = document.createElement('td');
+      while (approval.firstChild) inner.appendChild(approval.firstChild);
+      inner.style.cssText = 'padding:14px 20px;border:2px solid #501E8C;background:#F0EBF8;';
+      inner.setAttribute('bgcolor', '#F0EBF8');
+      var trA = document.createElement('tr'); trA.appendChild(inner);
+      var tA = document.createElement('table');
+      tA.setAttribute('width', '100%'); tA.setAttribute('cellpadding', '0'); tA.setAttribute('cellspacing', '0');
+      tA.style.cssText = 'width:100%;border-collapse:collapse;margin-top:20px;';
+      tA.appendChild(trA); approval.replaceWith(tA);
+    }
+    var foot = docEl.querySelector('.doc-footer');
+    if (foot) foot.style.cssText = 'margin-top:14px;border-top:1px solid #D9CFEE;padding-top:8px;text-align:center;color:#6B5A80;font-size:8.5pt;';
+  }
+
+  /** mode: 'word' | 'pdf'  → complete HTML document string */
+  function buildExportHtml(mode){
+    refreshStatus();
+    var src = $('#doc');
+    var ltr = src.classList.contains('ltr-mode');
+    var docEl = src.cloneNode(true);
+    docEl.removeAttribute('id');
+    $$('.no-print, .section-toolbar', docEl).forEach(function(el){ el.remove(); });
+    $$('[contenteditable]', docEl).forEach(function(el){ el.removeAttribute('contenteditable'); });
+    $$('.cell-active', docEl).forEach(function(c){ c.classList.remove('cell-active'); });
+    var tAlign = ltr ? 'left' : 'right';
+    $$('table.data-table', docEl).forEach(function(t){
+      t.setAttribute('width', '100%'); t.setAttribute('border', '1'); t.setAttribute('cellpadding', '6'); t.setAttribute('cellspacing', '0');
+      t.style.cssText = 'width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:10pt;';
+      $$('th', t).forEach(function(th){
+        th.setAttribute('bgcolor', '#501E8C');
+        th.style.cssText = 'border:1px solid #D9CFEE;padding:5px 8px;background:#501E8C;color:#ffffff;font-weight:bold;text-align:' + tAlign + ';vertical-align:top;';
+      });
+      $$('tbody tr', t).forEach(function(tr, i){
+        $$('td', tr).forEach(function(td){
+          if (i % 2) td.setAttribute('bgcolor', '#FAF8FD');
+          td.style.cssText = 'border:1px solid #D9CFEE;padding:5px 8px;text-align:' + tAlign + ';vertical-align:top;' + (i % 2 ? 'background:#FAF8FD;' : '');
+        });
+      });
+    });
+    rebuildLayoutAsTables(docEl, ltr);
+    $$('.logo-slot img', docEl).forEach(function(img){ img.setAttribute('height', '50'); img.style.cssText = 'height:50px;'; });
+    $$('.section-body img', docEl).forEach(function(img){
+      img.setAttribute('width', mode === 'pdf' ? '440' : '420'); img.removeAttribute('style');
+      img.style.cssText = 'display:block;margin:10px auto;border:1px solid #D9CFEE;';
+    });
+    $$('.section-body .cap', docEl).forEach(function(c){ c.style.cssText = 'display:block;text-align:center;font-size:9pt;color:#6B5A80;font-style:italic;margin-bottom:10px;'; });
+    $$('.section-body', docEl).forEach(function(b){ b.style.cssText = 'font-size:11pt;line-height:1.7;text-align:justify;'; });
+    $$('.section-body p', docEl).forEach(function(p){ p.style.margin = '0 0 8px 0'; });
+
+    var font = mode === 'pdf' ? "Arial,Tahoma,sans-serif" : "'Cairo','Segoe UI',Tahoma,Arial,sans-serif";
+    var css =
+      'body{font-family:' + font + ';color:#241436;font-size:11pt;direction:' + (ltr ? 'ltr' : 'rtl') + ';}' +
+      'p,li,td,th,div,span,h1,h2,h3,h4{font-family:' + font + ';}' +
+      'ul,ol{margin:4px 0 10px;}' +
+      'table{border-collapse:collapse;}' +
+      (mode === 'word' ? '@page WordSection1{size:595.3pt 841.9pt;margin:50pt 45pt 40pt 45pt;}div.WordSection1{page:WordSection1;}' : '@page{size:A4;margin:14mm 13mm 12mm 13mm;}');
+    var title = esc(textOf($('[data-f="title"]')) || 'تقرير');
+    var dir = ltr ? 'ltr' : 'rtl';
+    var head = mode === 'word'
+      ? "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+        "<head><meta charset='utf-8'><title>" + title + "</title>" +
+        "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->"
+      : "<html dir='" + dir + "'><head><meta charset='utf-8'><title>" + title + "</title>";
+    return head + '<style>' + css + '</style></head><body dir="' + dir + '"><div class="WordSection1" dir="' + dir + '">' +
+      docEl.innerHTML + '</div></body></html>';
+  }
+  function exportBaseName(){
+    return fileSafe((S.reportNo ? S.reportNo + ' - ' : '') + (textOf($('[data-f="title"]')) || 'تقرير'));
+  }
+
+  /* =================================================================
+     6) Commands
+     ================================================================= */
+  function confirmDiscard(){ return !S.dirty || confirm('توجد تغييرات غير محفوظة في التقرير الحالي. هل تريد المتابعة وتجاهلها؟'); }
+
+  function cmd(c){
+    switch (c) {
+      case 'new':
+        if (!confirmDiscard()) return;
+        S.reportNo = ''; S.revision = 0; S.rec = null;
+        render(defaultContent(), {}); clearAutosave(); toast('تقرير جديد');
+        break;
+      case 'open': openList(); break;
+      case 'save': save(false); break;
+      case 'saveAsNew': save(true); break;
+      case 'pdf': downloadPdf(); break;
+      case 'word':
+        download(new Blob(['﻿', buildExportHtml('word')], { type: 'application/msword' }), exportBaseName() + '.doc');
+        break;
+      case 'copies':
+        if (!S.reportNo) { toast('احفظ التقرير أولًا ليحصل على رقم ومجلد في Drive', 'err'); return; }
+        $('#cResult').innerHTML = ''; showModal('copiesModal');
+        break;
+      case 'mail': openMail(); break;
+      case 'print': window.print(); break;
+      case 'addSection': addSection(); break;
+      case 'dir': setDir(!$('#doc').classList.contains('ltr-mode')); setDirty(true); break;
+    }
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cmd]'); if (!b || b.disabled) return;
+    e.preventDefault(); cmd(b.getAttribute('data-cmd'));
+  });
+
+  function save(asNew){
+    if (!CAN_EDIT) return;
+    if (!HAS_SERVER) { toast('الحفظ في Drive غير متاح في الوضع المحلي', 'err'); return; }
+    var data = collect();
+    if (!data.meta.title || data.meta.title === 'عنوان التقرير') {
+      if (!confirm('لم يُغيَّر عنوان التقرير بعد. هل تريد الحفظ بالعنوان الحالي؟')) { $('[data-f="title"]').focus(); return; }
+    }
+    var payload = { reportNo: asNew ? '' : S.reportNo, baseRevision: asNew ? 0 : S.revision, meta: data.meta, content: data.content };
+    if (asNew && S.reportNo && !confirm('سيُحفظ المحتوى الحالي كتقرير جديد برقم جديد، ويبقى التقرير ' + S.reportNo + ' كما هو. متابعة؟')) return;
+    doSave(payload);
+  }
+  function doSave(payload){
+    busy(true, payload.reportNo ? 'جارٍ حفظ التقرير ' + payload.reportNo + '...' : 'جارٍ إنشاء التقرير وترقيمه...');
+    server('saveReport', payload).then(function(rec){
+      busy(false);
+      var isNew = !payload.reportNo;
+      S.reportNo = rec.reportNo; S.revision = rec.revision; S.rec = rec;
+      refreshStatus(); setDirty(false); clearAutosave();
+      toast(isNew ? 'تم إنشاء التقرير ' + rec.reportNo + ' وحفظه في Drive' : 'تم الحفظ — المراجعة ' + rec.revision, 'ok');
+    }).catch(function(err){
+      busy(false);
+      var m = String(err.message || err);
+      if (m.indexOf('CONFLICT|') !== -1) {
+        var p = m.slice(m.indexOf('CONFLICT|')).split('|');
+        if (confirm('عدّل ' + (p[2] || 'مستخدم آخر') + ' هذا التقرير بعد أن فتحته (المراجعة ' + p[1] + ' في ' + p[3] + ').\n\n' +
+                    'موافق = حفظ نسختك فوقها (تبقى المراجعة السابقة في سجل إصدارات Drive)\nإلغاء = عدم الحفظ (يمكنك «حفظ كجديد» بدلًا من ذلك)')) {
+          payload.force = true; doSave(payload);
+        }
+        return;
+      }
+      toast('تعذّر الحفظ: ' + m, 'err');
+    });
+  }
+
+  function downloadPdf(){
+    if (!HAS_SERVER) { toast('سيُفتح مربع الطباعة — اختر «حفظ بتنسيق PDF»'); window.print(); return; }
+    busy(true, 'جارٍ إنشاء ملف PDF...');
+    server('exportPdf', buildExportHtml('pdf'), exportBaseName() + '.pdf').then(function(r){
+      busy(false); download(b64ToBlob(r.base64, 'application/pdf'), r.name);
+    }).catch(function(err){ busy(false); toast('تعذّر إنشاء PDF: ' + err.message, 'err'); });
+  }
+
+  $('#cGo').addEventListener('click', function(){
+    var pdf = $('#cPdf').checked, word = $('#cWord').checked;
+    if (!pdf && !word) { toast('اختر صيغة واحدة على الأقل', 'err'); return; }
+    if (S.dirty && !confirm('توجد تغييرات غير محفوظة — ستُحفظ النسخ من المحتوى الظاهر حاليًا. متابعة؟')) return;
+    busy(true, 'جارٍ حفظ النسخ في Drive...');
+    server('saveCopies', { reportNo: S.reportNo, pdfHtml: pdf ? buildExportHtml('pdf') : '', wordHtml: word ? buildExportHtml('word') : '' })
+      .then(function(r){
+        busy(false);
+        if (S.rec) { if (r.files.pdf) S.rec.pdfUrl = r.files.pdf; if (r.files.word) S.rec.wordUrl = r.files.word; S.rec.folderUrl = r.folderUrl; }
+        $('#cResult').innerHTML = '<div class="chipx" style="background:#E3F4E8;color:#166534;border-color:#bfe3c9">تم الحفظ ✓</div> ' +
+          (r.files.pdf ? '<a target="_blank" rel="noopener" href="' + esc(r.files.pdf) + '">فتح PDF</a> · ' : '') +
+          (r.files.word ? '<a target="_blank" rel="noopener" href="' + esc(r.files.word) + '">فتح Word</a> · ' : '') +
+          '<a target="_blank" rel="noopener" href="' + esc(r.folderUrl) + '">مجلد التقرير</a>';
+        refreshStatus(); toast('تم حفظ النسخ في Drive', 'ok');
+      }).catch(function(err){ busy(false); toast('تعذّر حفظ النسخ: ' + err.message, 'err'); });
+  });
+
+  /* ---------- mail ---------- */
+  function openMail(){
+    if (!HAS_SERVER) { toast('الإرسال بالبريد غير متاح في الوضع المحلي', 'err'); return; }
+    var title = textOf($('[data-f="title"]'));
+    $('#mSubject').value = (S.reportNo ? 'تقرير ' + S.reportNo + ' — ' : 'تقرير — ') + title;
+    if (!$('#mMsg').value) $('#mMsg').value = 'السلام عليكم ورحمة الله وبركاته،\n\nمرفق ' + (title ? '«' + title + '»' : 'التقرير') + ' للاطلاع.\n\nمع خالص التحية،';
+    $('#mSaveWrap').style.display = S.reportNo && CAN_EDIT ? '' : 'none';
+    $('#mDomHint').textContent = BOOT.emailDomains && BOOT.emailDomains.length ? 'الإرسال متاح إلى عناوين @' + BOOT.emailDomains.join('، @') + ' فقط. افصل بين العناوين بفاصلة.' : 'افصل بين العناوين بفاصلة.';
+    showModal('mailModal'); setTimeout(function(){ $('#mTo').focus(); }, 50);
+  }
+  $('#mSend').addEventListener('click', function(){
+    var pdf = $('#mPdf').checked, word = $('#mWord').checked;
+    if (!$('#mTo').value.trim()) { toast('أدخل بريد المستلم', 'err'); return; }
+    if (!pdf && !word) { toast('اختر مرفقًا واحدًا على الأقل', 'err'); return; }
+    if (S.dirty && S.reportNo && !confirm('توجد تغييرات غير محفوظة — سيُرسل المحتوى الظاهر حاليًا. متابعة؟')) return;
+    busy(true, 'جارٍ تجهيز المرفقات والإرسال...');
+    server('emailReport', {
+      reportNo: S.reportNo, title: textOf($('[data-f="title"]')),
+      to: $('#mTo').value, cc: $('#mCc').value, subject: $('#mSubject').value, message: $('#mMsg').value,
+      pdfHtml: pdf ? buildExportHtml('pdf') : '', wordHtml: word ? buildExportHtml('word') : '',
+      saveCopies: $('#mSave').checked && $('#mSaveWrap').style.display !== 'none'
+    }).then(function(r){
+      busy(false); hideModal('mailModal');
+      toast('تم الإرسال إلى ' + r.sent + ' مستلم — من ' + r.sentAs, 'ok');
+    }).catch(function(err){ busy(false); toast('تعذّر الإرسال: ' + err.message, 'err'); });
+  });
+
+  /* ---------- open / restore ---------- */
+  var LIST = [];
+  function openList(){
+    if (!HAS_SERVER) { toast('فتح التقارير المحفوظة غير متاح في الوضع المحلي', 'err'); return; }
+    showModal('openModal');
+    $('#rBody').innerHTML = '<tr><td colspan="7" class="empty">جارٍ التحميل...</td></tr>';
+    server('listReports', $('#fArch').checked).then(function(rows){
+      LIST = rows || [];
+      var years = {};
+      LIST.forEach(function(r){ var y = String(r.reportNo).split('-').slice(-2, -1)[0]; if (y) years[y] = 1; });
+      var ySel = $('#fYear'), cur = ySel.value;
+      ySel.innerHTML = '<option value="">كل السنوات</option>' + Object.keys(years).sort().reverse().map(function(y){ return '<option>' + y + '</option>'; }).join('');
+      ySel.value = cur;
+      renderList(); setTimeout(function(){ $('#fQ').focus(); }, 50);
+    }).catch(function(err){ $('#rBody').innerHTML = '<tr><td colspan="7" class="empty">تعذّر تحميل القائمة: ' + esc(err.message) + '</td></tr>'; });
+  }
+  function renderList(){
+    var q = $('#fQ').value.trim().toLowerCase(), ft = $('#fType').value, fs = $('#fStatus').value, fy = $('#fYear').value;
+    var rows = LIST.filter(function(r){
+      if (ft && r.type !== ft) return false;
+      if (fs && r.status !== fs) return false;
+      if (fy && String(r.reportNo).indexOf('-' + fy + '-') === -1) return false;
+      if (q) { var hay = [r.reportNo, r.title, r.subtitle, r.type, r.createdBy, r.updatedBy].join(' ').toLowerCase(); if (hay.indexOf(q) === -1) return false; }
+      return true;
+    });
+    $('#rCount').textContent = rows.length + ' من ' + LIST.length + ' تقرير';
+    if (!rows.length) { $('#rBody').innerHTML = '<tr><td colspan="7" class="empty">' + (LIST.length ? 'لا توجد نتائج مطابقة' : 'لا توجد تقارير محفوظة بعد') + '</td></tr>'; return; }
+    $('#rBody').innerHTML = rows.map(function(r){
+      var si = BOOT.statuses.indexOf(r.status);
+      return '<tr' + (r.archived ? ' style="opacity:.6"' : '') + '>' +
+        '<td class="no">' + esc(r.reportNo) + '</td>' +
+        '<td><b>' + esc(r.title) + '</b>' + (r.subtitle ? '<div class="muted" style="font-size:11.5px">' + esc(r.subtitle) + '</div>' : '') + '</td>' +
+        '<td>' + esc(r.type) + '</td><td style="white-space:nowrap" dir="ltr">' + esc(r.reportDate) + '</td>' +
+        '<td><span class="st s' + si + '">' + esc(r.status) + '</span>' + (r.archived ? ' <span class="st">مؤرشف</span>' : '') + '</td>' +
+        '<td style="font-size:11.5px"><span dir="ltr">' + esc(r.updatedAt) + '</span>' + '<div class="muted" dir="ltr" style="text-align:right">' + esc(r.updatedBy) + '</div></td>' +
+        '<td><div class="acts">' +
+          '<button class="open" data-open="' + esc(r.reportNo) + '">فتح</button>' +
+          (CAN_EDIT ? '<button data-dup="' + esc(r.reportNo) + '" title="فتح نسخة منه كتقرير جديد">نسخ كجديد</button>' : '') +
+          (r.folderUrl ? '<a target="_blank" rel="noopener" href="' + esc(r.folderUrl) + '">Drive</a>' : '') +
+          (r.pdfUrl ? '<a target="_blank" rel="noopener" href="' + esc(r.pdfUrl) + '">PDF</a>' : '') +
+          (r.wordUrl ? '<a target="_blank" rel="noopener" href="' + esc(r.wordUrl) + '">Word</a>' : '') +
+          (BOOT.role === 'admin' ? '<button data-arch="' + esc(r.reportNo) + '" data-v="' + (r.archived ? '0' : '1') + '">' + (r.archived ? 'استعادة' : 'أرشفة') + '</button>' : '') +
+        '</div></td></tr>';
+    }).join('');
+  }
+  ['#fQ', '#fType', '#fStatus', '#fYear'].forEach(function(id){ $(id).addEventListener('input', renderList); });
+  $('#fArch').addEventListener('change', openList);
+  $('#rBody').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-open')) loadReport(b.getAttribute('data-open'), false);
+    else if (b.hasAttribute('data-dup')) loadReport(b.getAttribute('data-dup'), true);
+    else if (b.hasAttribute('data-arch')) {
+      var no = b.getAttribute('data-arch'), v = b.getAttribute('data-v') === '1';
+      if (!confirm((v ? 'أرشفة ' : 'استعادة ') + no + '؟' + (v ? '\n(لن يُحذف شيء من Drive، ويختفي التقرير من القائمة فقط)' : ''))) return;
+      server('setArchived', no, v).then(function(){ toast(v ? 'تمت الأرشفة' : 'تمت الاستعادة', 'ok'); openList(); })
+        .catch(function(err){ toast(err.message, 'err'); });
+    }
+  });
+
+  function loadReport(no, asCopy){
+    if (!confirmDiscard()) return;
+    busy(true, 'جارٍ استعادة التقرير ' + no + '...');
+    server('getReport', no).then(function(r){
+      busy(false); hideModal('openModal');
+      if (asCopy) {
+        S.reportNo = ''; S.revision = 0; S.rec = null;
+        var meta = Object.assign({}, r.rec, { status: BOOT.statuses[0], reportDate: todayISO(), title: 'نسخة من: ' + r.rec.title });
+        render(r.content, meta); setDirty(true);
+        toast('نسخة جديدة من ' + no + ' — ستحصل على رقم جديد عند الحفظ');
+      } else {
+        S.reportNo = r.rec.reportNo; S.revision = r.rec.revision; S.rec = r.rec;
+        render(r.content, r.rec);
+        toast('تم فتح التقرير ' + no, 'ok');
+      }
+      icons(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function(err){ busy(false); toast('تعذّر فتح التقرير: ' + err.message, 'err'); });
+  }
+
+  $('#sLink').addEventListener('click', function(){
+    var url = (BOOT.baseUrl || '') + '?report=' + encodeURIComponent(S.reportNo);
+    var done = function(){ toast('تم نسخ رابط التقرير', 'ok'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ prompt('انسخ الرابط:', url); });
+    else prompt('انسخ الرابط:', url);
+  });
+
+  /* ---------- modals ---------- */
+  function showModal(id){ $('#' + id).classList.add('on'); icons(); }
+  function hideModal(id){ $('#' + id).classList.remove('on'); }
+  $$('.modal').forEach(function(m){
+    m.addEventListener('click', function(e){ if (e.target === m || e.target.closest('[data-close]')) m.classList.remove('on'); });
+  });
+
+  /* =================================================================
+     7) Local safety net: autosave every 20 s while there are unsaved changes
+     ================================================================= */
+  function clearAutosave(){ try { localStorage.removeItem(AUTOSAVE_KEY); } catch(e){} }
+  setInterval(function(){
+    if (!S.dirty || !CAN_EDIT) return;
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ ts: Date.now(), reportNo: S.reportNo, revision: S.revision, rec: S.rec, data: collect() })); } catch(e){}
+  }, 20000);
+  window.addEventListener('beforeunload', function(e){ if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  function checkAutosave(){
+    var a = null;
+    try { a = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null'); } catch(e){}
+    if (!a || !a.data || Date.now() - a.ts > 14 * 864e5) return;
+    $('#restoreText').textContent = 'توجد نسخة احتياطية غير محفوظة' + (a.reportNo ? ' من التقرير ' + a.reportNo : ' لتقرير جديد') +
+      ' (' + new Date(a.ts).toLocaleString('ar-SA-u-nu-latn') + '). هل تريد استعادتها؟';
+    $('#restoreBanner').classList.add('on');
+    $('#restoreYes').onclick = function(){
+      S.reportNo = a.reportNo || ''; S.revision = a.revision || 0; S.rec = a.rec || null;
+      render(a.data.content, Object.assign({}, a.rec || {}, a.data.meta)); setDirty(true);
+      $('#restoreBanner').classList.remove('on'); icons(); toast('تمت الاستعادة — لا تنسَ الحفظ');
+    };
+    $('#restoreNo').onclick = function(){ clearAutosave(); $('#restoreBanner').classList.remove('on'); };
+  }
+
+  /* =================================================================
+     8) Boot
+     ================================================================= */
+  function fillSelect(sel, list, withAll){
+    $(sel).innerHTML = (withAll ? '<option value="">' + withAll + '</option>' : '') + list.map(function(v){ return '<option>' + esc(v) + '</option>'; }).join('');
+  }
+  function boot(){
+    var L = window.ITOC_LOGOS || {};
+    $$('img[data-logo]').forEach(function(img){ var k = img.getAttribute('data-logo'); if (L[k]) img.src = L[k]; });
+    fillSelect('#mType', BOOT.types); fillSelect('#mClass', BOOT.classifications); fillSelect('#mStatus', BOOT.statuses);
+    fillSelect('#fType', BOOT.types, 'كل الأنواع'); fillSelect('#fStatus', BOOT.statuses, 'كل الحالات');
+    $('#verBadge').textContent = 'v' + BOOT.version; $('#footVer').textContent = 'v' + BOOT.version;
+    $('#whoEmail').textContent = BOOT.email || ''; $('#whoRole').textContent = ROLE_AR[BOOT.role] || BOOT.role;
+    if (BOOT.hubUrl) $('#hubLink').href = BOOT.hubUrl;
+    if (BOOT.role === 'admin') { $('#usersLink').style.display = ''; $('#usersLink').href = BOOT.baseUrl + '?page=users'; $('#fArchWrap').style.display = ''; }
+    if (!HAS_SERVER) $('#localBanner').style.display = 'block';
+    render(defaultContent(), {});
+    icons();
+    if (BOOT.openReport) loadReport(BOOT.openReport, false);
+    else checkAutosave();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
