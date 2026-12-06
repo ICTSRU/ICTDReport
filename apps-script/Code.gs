@@ -205,6 +205,7 @@ function saveReport(payload) {
         revision: nextRev_(cur), sections: sectionsCount,
         updatedBy: me, updatedAt: now, appVersion: APP_VERSION
       });
+      ensureBaselineVersion_(reportNo, rec);   // تقارير ما قبل سجل الإصدارات: احفظ الإصدار الحالي أولًا
       const json = docJson_(reportNo, rec, content, me, now);
       let file = null;
       try { file = rec.contentFileId ? DriveApp.getFileById(rec.contentFileId) : null; } catch (err) { file = null; }
@@ -400,18 +401,99 @@ function snapshotVersion_(reportNo, rec, json, me, now, note, sectionsCount) {
   ]]);
 }
 
-/** سجل إصدارات تقرير (الأحدث أولًا). */
+/** سجل إصدارات تقرير (الأحدث أولًا). يستعيد الإصدار 1.0 تلقائيًا للتقارير المنشأة قبل تفعيل السجل. */
 function listVersions(reportNo) {
   requireSruUser_();
   reportNo = String(reportNo || '').trim();
-  const sh = versionsSheet_();
-  const n = sh.getLastRow() - 1;
-  if (n < 1 || !reportNo) return [];
-  return sh.getRange(2, 1, n, VERSION_HEADERS.length).getValues()
-    .filter(r => String(r[0]) === reportNo)
+  if (!reportNo) return [];
+  let rows = versionRows_(reportNo);
+  if (!rows.some(r => normRev_(r[1]) === FIRST_REV)) {
+    try { if (backfillFirstVersion_(reportNo)) rows = versionRows_(reportNo); } catch (e) { console.warn('backfill ' + reportNo + ': ' + e); }
+  }
+  return rows
     .map(r => ({ version: normRev_(r[1]), by: String(r[2]), at: fmtDate_(r[3], 'yyyy-MM-dd HH:mm'),
                  title: String(r[4]), status: String(r[5]), sections: r[6], note: String(r[7] || ''), url: String(r[9] || '') }))
-    .reverse();
+    .sort((a, b) => revNum_(b.version) - revNum_(a.version));
+}
+
+function versionRows_(reportNo) {
+  const sh = versionsSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  return sh.getRange(2, 1, n, VERSION_HEADERS.length).getValues().filter(r => String(r[0]) === reportNo);
+}
+function revNum_(v) { const p = normRev_(v).split('.'); return Number(p[0]) * 10 + Number(p[1]); }
+
+/** يضيف إلى السجل نسخة من محتوى الإصدار الحالي إن لم يكن للتقرير أي إصدار مسجَّل (يُستدعى قبل أول تحديث). */
+function ensureBaselineVersion_(reportNo, rec) {
+  if (versionRows_(reportNo).length) return;
+  if (backfillFirstVersion_(reportNo)) return;
+  try {
+    const json = DriveApp.getFileById(rec.contentFileId).getBlob().getDataAsString('UTF-8');
+    const doc = JSON.parse(json);
+    addVersionRow_(reportNo, normRev_(rec.revision), json, rec.updatedBy || rec.createdBy, rec.updatedAt || rec.createdAt,
+      (doc.meta && doc.meta.title) || rec.title, (doc.meta && doc.meta.status) || rec.status,
+      (doc.content && doc.content.sections || []).length, 'الإصدار قبل تفعيل سجل الإصدارات');
+  } catch (e) { console.warn('baseline ' + reportNo + ': ' + e); }
+}
+
+/**
+ * يستعيد الإصدار 1.0 من سجل مراجعات Google Drive لملف المحتوى (أقدم مراجعة)،
+ * ويحفظه في مجلد «الإصدارات» ويضيفه إلى تبويب Versions باسم من أنشأ التقرير وتاريخ الإنشاء.
+ * يعيد true إذا أُضيف الإصدار.
+ */
+function backfillFirstVersion_(reportNo) {
+  const cache = CacheService.getScriptCache();
+  const key = 'bf1_' + reportNo;
+  if (cache.get(key)) return false;
+  cache.put(key, '1', 6 * 3600);
+  const sh = reportsSheet_();
+  const row = findRow_(sh, reportNo);
+  if (!row) return false;
+  const rec = rowToRec_(sh.getRange(row, 1, 1, RK.length).getValues()[0]);
+  if (!rec.contentFileId) return false;
+  const token = ScriptApp.getOAuthToken();
+  const api = 'https://www.googleapis.com/drive/v3/files/' + rec.contentFileId + '/revisions';
+  const list = JSON.parse(UrlFetchApp.fetch(api + '?fields=revisions(id,modifiedTime)&pageSize=200',
+    { headers: { Authorization: 'Bearer ' + token } }).getContentText()).revisions || [];
+  if (!list.length) return false;
+  list.sort((a, b) => String(a.modifiedTime).localeCompare(String(b.modifiedTime)));
+  const json = UrlFetchApp.fetch(api + '/' + list[0].id + '?alt=media',
+    { headers: { Authorization: 'Bearer ' + token } }).getBlob().getDataAsString('UTF-8');
+  const doc = JSON.parse(json);
+  addVersionRow_(reportNo, FIRST_REV, json, rec.createdBy, rec.createdAt,
+    (doc.meta && doc.meta.title) || rec.title, (doc.meta && doc.meta.status) || '',
+    (doc.content && doc.content.sections || []).length, 'الإصدار الأول — مستعاد من سجل مراجعات Drive');
+  return true;
+}
+
+function addVersionRow_(reportNo, version, json, by, at, title, status, sections, note) {
+  const folder = reportFolder_(reportNo, title, true);
+  const it = folder.getFoldersByName('الإصدارات');
+  const vf = it.hasNext() ? it.next() : folder.createFolder('الإصدارات');
+  const f = vf.createFile(reportNo + '_v' + version + '.json', json, 'application/json');
+  const vs = versionsSheet_();
+  const r = vs.getLastRow() + 1;
+  vs.getRange(r, 1, 1, 2).setNumberFormat('@');
+  vs.getRange(r, 1, 1, VERSION_HEADERS.length).setValues([[reportNo, version, by, at instanceof Date ? at : (at ? new Date(String(at).replace(' ', 'T')) : new Date()),
+    title, status, sections, note, f.getId(), f.getUrl()]]);
+  SpreadsheetApp.flush();
+}
+
+/** للمدير: يستعيد الإصدار 1.0 لكل التقارير التي ينقصها (شغّلها مرة من المحرّر أو من القائمة). */
+function backfillFirstVersions() {
+  const sh = reportsSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) return 0;
+  let done = 0;
+  sh.getRange(2, 1, n, 1).getValues().forEach(r => {
+    const no = String(r[0]).trim();
+    if (!no || versionRows_(no).some(v => normRev_(v[1]) === FIRST_REV)) return;
+    CacheService.getScriptCache().remove('bf1_' + no);
+    try { if (backfillFirstVersion_(no)) done++; } catch (e) { console.warn(no + ': ' + e); }
+  });
+  console.log('Backfilled 1.0 for ' + done + ' report(s)');
+  return done;
 }
 
 /** محتوى إصدار سابق بعينه لعرضه أو استعادته. */
@@ -870,6 +952,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu(APP_NAME_EN)
       .addItem('إعداد المنصة (setup)', 'setup')
       .addItem('تحديث قائمة المصرّح لهم', 'setupAccessList')
+      .addItem('استعادة الإصدار 1.0 للتقارير القديمة', 'backfillFirstVersions')
       .addSeparator()
       .addItem('حذف سجلات الدخول القديمة', 'purgeOldLogs')
       .addToUi();
