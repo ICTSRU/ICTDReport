@@ -67,6 +67,11 @@
   .dirty.on{display:inline}
   .linkbtn{background:none;border:0;color:var(--blue);cursor:pointer;font-weight:700;font-size:12.5px;padding:0}
   .linkbtn:hover{text-decoration:underline}
+  .notein{font-size:12.5px;padding:4px 8px;border:1px solid var(--border);border-radius:var(--radius);min-width:260px;flex:0 1 340px}
+  .notein:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-light)}
+  #viewBanner{max-width:900px;margin:10px auto 0;background:#FFF4E5;border:1px solid #F3C98B;color:#7A4B0A;border-radius:6px;padding:10px 16px;font-size:13px;display:none;align-items:center;gap:10px;flex-wrap:wrap}
+  #viewBanner.on{display:flex}
+  .vcur{background:#E3F4E8;color:#166534;font-weight:700;padding:0 8px;border-radius:10px;font-size:11px}
 
   .metapanel{max-width:900px;margin:14px auto 0;background:#fff;border:1px solid var(--line);border-top:3px solid var(--purple);border-radius:var(--radius);padding:12px 16px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px}
   .metapanel label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--purple-dark)}
@@ -263,6 +268,8 @@
   <span id="sSaved"></span>
   <span class="dirty" id="sDirty">● تغييرات غير محفوظة</span>
   <span style="flex:1"></span>
+  <input id="sNote" class="notein" type="text" maxlength="300" placeholder="ملاحظة التعديل (اختياري) — تُسجَّل مع الإصدار" style="display:none">
+  <button class="linkbtn" id="sVers" style="display:none">سجل الإصدارات</button>
   <button class="linkbtn" id="sLink" style="display:none">نسخ رابط التقرير</button>
   <a class="linkbtn" id="sFolder" target="_blank" rel="noopener" style="display:none">مجلد Drive</a>
 </div></div>
@@ -278,6 +285,12 @@
   <i data-lucide="history"></i><span id="restoreText"></span>
   <button class="btn s" id="restoreYes">استعادة</button>
   <button class="btn s" id="restoreNo">تجاهل</button>
+</div>
+
+<div id="viewBanner" class="no-print">
+  <i data-lucide="history"></i><span id="viewText"></span>
+  <button class="btn p" id="viewRestore">اعتماده كإصدار جديد (حفظ)</button>
+  <button class="btn s" id="viewBack">العودة إلى الإصدار الحالي</button>
 </div>
 
 <details id="help" class="no-print">
@@ -367,6 +380,18 @@
   <div class="foot"><button class="btn p" id="mSend"><i data-lucide="send"></i> إرسال</button><button class="btn s" data-close>إلغاء</button></div>
 </div></div>
 
+<!-- ===== سجل الإصدارات ===== -->
+<div class="modal no-print" id="versModal"><div class="dlg wide">
+  <header><i data-lucide="history"></i><h3 id="versTitle">سجل الإصدارات</h3><button class="x" data-close>&times;</button></header>
+  <div class="body">
+    <p class="muted" style="margin-top:0">كل حفظ يُنشئ إصدارًا جديدًا (1.0 ← 1.1 ← 1.2 …) مع اسم من قام بالتعديل. افتح أي إصدار سابق لمراجعته، ثم احفظه إن أردت اعتماده كإصدار جديد.</p>
+    <div class="rtable-wrap"><table class="rtable">
+      <thead><tr><th>الإصدار</th><th>عُدّل بواسطة</th><th>التاريخ</th><th>الحالة</th><th>ملاحظة التعديل</th><th>إجراءات</th></tr></thead>
+      <tbody id="vBody"><tr><td colspan="6" class="empty">جارٍ التحميل...</td></tr></tbody>
+    </table></div>
+  </div>
+</div></div>
+
 <!-- ===== نسخ في Drive ===== -->
 <div class="modal no-print" id="copiesModal"><div class="dlg">
   <header><i data-lucide="hard-drive-upload"></i><h3>حفظ نسخ في مجلد التقرير على Drive</h3><button class="x" data-close>&times;</button></header>
@@ -433,7 +458,7 @@ var BOOT = <?!= bootJson ?>;
   /* =================================================================
      1) State
      ================================================================= */
-  var S = { reportNo:'', revision:0, rec:null, dirty:false, loading:false };
+  var S = { reportNo:'', revision:'', rec:null, dirty:false, loading:false, viewing:'' };
 
   function setDirty(v){
     if (S.loading) return;
@@ -445,13 +470,15 @@ var BOOT = <?!= bootJson ?>;
     sNo.textContent = no || 'تقرير جديد — يُرقَّم تلقائيًا عند الحفظ';
     sNo.classList.toggle('new', !no);
     $('#sRev').style.display = no ? '' : 'none';
-    $('#sRev').textContent = 'المراجعة ' + (S.revision || 0) + (S.rec && S.rec.status ? ' · ' + S.rec.status : '');
+    $('#sRev').textContent = 'المراجعة ' + (S.revision || '—') + (S.rec && S.rec.status ? ' · ' + S.rec.status : '');
+    $('#sVers').style.display = no ? '' : 'none';
+    $('#sNote').style.display = no && CAN_EDIT ? '' : 'none';
     $('#sSaved').textContent = S.rec && S.rec.updatedAt ? ('آخر حفظ: ' + S.rec.updatedAt + ' — ' + (S.rec.updatedBy || '')) : '';
     $('#sLink').style.display = no ? '' : 'none';
     var f = $('#sFolder');
     if (S.rec && S.rec.folderUrl) { f.href = S.rec.folderUrl; f.style.display = ''; } else f.style.display = 'none';
     $('#pNo').textContent = no || '—';
-    $('#pRev').textContent = no ? String(S.revision) : '—';
+    $('#pRev').textContent = no ? String(S.viewing || S.revision) : '—';
     $('#pDate').textContent = fmtDate($('#mDate').value);
     $('#docFooter').textContent = 'جامعة سليمان الراجحي — الإدارة التنفيذية للاتصالات وتقنية المعلومات  |  ' +
       (no || 'مسودة غير مرقّمة') + '  ·  التصنيف: ' + $('#mClass').value + '  ·  منصة التقارير v' + BOOT.version;
@@ -1033,7 +1060,7 @@ var BOOT = <?!= bootJson ?>;
     switch (c) {
       case 'new':
         if (!confirmDiscard()) return;
-        S.reportNo = ''; S.revision = 0; S.rec = null;
+        S.reportNo = ''; S.revision = ''; S.rec = null; clearViewing();
         render(defaultContent(), {}); clearAutosave(); toast('تقرير جديد');
         break;
       case 'open': openList(); break;
@@ -1065,7 +1092,10 @@ var BOOT = <?!= bootJson ?>;
     if (!data.meta.title || data.meta.title === 'عنوان التقرير') {
       if (!confirm('لم يُغيَّر عنوان التقرير بعد. هل تريد الحفظ بالعنوان الحالي؟')) { $('[data-f="title"]').focus(); return; }
     }
-    var payload = { reportNo: asNew ? '' : S.reportNo, baseRevision: asNew ? 0 : S.revision, meta: data.meta, content: data.content };
+    var note = $('#sNote').value.trim();
+    if (!asNew && S.viewing) note = (note ? note + ' — ' : '') + 'استعادة من الإصدار ' + S.viewing;
+    if (asNew && S.reportNo) note = 'نسخة من ' + S.reportNo + (S.viewing ? ' (الإصدار ' + S.viewing + ')' : '');
+    var payload = { reportNo: asNew ? '' : S.reportNo, baseRevision: asNew ? '' : S.revision, meta: data.meta, content: data.content, note: note };
     if (asNew && S.reportNo && !confirm('سيُحفظ المحتوى الحالي كتقرير جديد برقم جديد، ويبقى التقرير ' + S.reportNo + ' كما هو. متابعة؟')) return;
     doSave(payload);
   }
@@ -1075,15 +1105,16 @@ var BOOT = <?!= bootJson ?>;
       busy(false);
       var isNew = !payload.reportNo;
       S.reportNo = rec.reportNo; S.revision = rec.revision; S.rec = rec;
+      clearViewing(); $('#sNote').value = '';
       refreshStatus(); setDirty(false); clearAutosave();
-      toast(isNew ? 'تم إنشاء التقرير ' + rec.reportNo + ' وحفظه في Drive' : 'تم الحفظ — المراجعة ' + rec.revision, 'ok');
+      toast(isNew ? 'تم إنشاء التقرير ' + rec.reportNo + ' — الإصدار ' + rec.revision : 'تم الحفظ — الإصدار ' + rec.revision + ' (سُجّل باسمك في سجل الإصدارات)', 'ok');
     }).catch(function(err){
       busy(false);
       var m = String(err.message || err);
       if (m.indexOf('CONFLICT|') !== -1) {
         var p = m.slice(m.indexOf('CONFLICT|')).split('|');
-        if (confirm('عدّل ' + (p[2] || 'مستخدم آخر') + ' هذا التقرير بعد أن فتحته (المراجعة ' + p[1] + ' في ' + p[3] + ').\n\n' +
-                    'موافق = حفظ نسختك فوقها (تبقى المراجعة السابقة في سجل إصدارات Drive)\nإلغاء = عدم الحفظ (يمكنك «حفظ كجديد» بدلًا من ذلك)')) {
+        if (confirm('عدّل ' + (p[2] || 'مستخدم آخر') + ' هذا التقرير بعد أن فتحته (الإصدار ' + p[1] + ' في ' + p[3] + ').\n\n' +
+                    'موافق = حفظ نسختك كإصدار أحدث (يبقى إصداره محفوظًا في سجل الإصدارات)\nإلغاء = عدم الحفظ (يمكنك «حفظ كجديد» بدلًا من ذلك)')) {
           payload.force = true; doSave(payload);
         }
         return;
@@ -1177,7 +1208,7 @@ var BOOT = <?!= bootJson ?>;
         '<td class="no">' + esc(r.reportNo) + '</td>' +
         '<td><b>' + esc(r.title) + '</b>' + (r.subtitle ? '<div class="muted" style="font-size:11.5px">' + esc(r.subtitle) + '</div>' : '') + '</td>' +
         '<td>' + esc(r.type) + '</td><td style="white-space:nowrap" dir="ltr">' + esc(r.reportDate) + '</td>' +
-        '<td><span class="st s' + si + '">' + esc(r.status) + '</span>' + (r.archived ? ' <span class="st">مؤرشف</span>' : '') + '</td>' +
+        '<td><span class="st s' + si + '">' + esc(r.status) + '</span>' + (r.archived ? ' <span class="st">مؤرشف</span>' : '') + (r.revision ? '<div class="muted" style="font-size:11px">الإصدار ' + esc(r.revision) + '</div>' : '') + '</td>' +
         '<td style="font-size:11.5px"><span dir="ltr">' + esc(r.updatedAt) + '</span>' + '<div class="muted" dir="ltr" style="text-align:right">' + esc(r.updatedBy) + '</div></td>' +
         '<td><div class="acts">' +
           '<button class="open" data-open="' + esc(r.reportNo) + '">فتح</button>' +
@@ -1209,18 +1240,60 @@ var BOOT = <?!= bootJson ?>;
     server('getReport', no).then(function(r){
       busy(false); hideModal('openModal');
       if (asCopy) {
-        S.reportNo = ''; S.revision = 0; S.rec = null;
+        S.reportNo = ''; S.revision = ''; S.rec = null; clearViewing();
         var meta = Object.assign({}, r.rec, { status: BOOT.statuses[0], reportDate: todayISO(), title: 'نسخة من: ' + r.rec.title });
         render(r.content, meta); setDirty(true);
         toast('نسخة جديدة من ' + no + ' — ستحصل على رقم جديد عند الحفظ');
       } else {
-        S.reportNo = r.rec.reportNo; S.revision = r.rec.revision; S.rec = r.rec;
+        S.reportNo = r.rec.reportNo; S.revision = r.rec.revision; S.rec = r.rec; clearViewing();
         render(r.content, r.rec);
         toast('تم فتح التقرير ' + no, 'ok');
       }
       icons(); window.scrollTo({ top: 0, behavior: 'smooth' });
     }).catch(function(err){ busy(false); toast('تعذّر فتح التقرير: ' + err.message, 'err'); });
   }
+
+  /* ---------- version history ---------- */
+  function clearViewing(){ S.viewing = ''; $('#viewBanner').classList.remove('on'); }
+  $('#sVers').addEventListener('click', openVersions);
+  function openVersions(){
+    if (!S.reportNo) return;
+    $('#versTitle').textContent = 'سجل الإصدارات — ' + S.reportNo;
+    $('#vBody').innerHTML = '<tr><td colspan="6" class="empty">جارٍ التحميل...</td></tr>';
+    showModal('versModal');
+    server('listVersions', S.reportNo).then(function(rows){
+      if (!rows.length) { $('#vBody').innerHTML = '<tr><td colspan="6" class="empty">لا توجد إصدارات مسجّلة بعد — يبدأ السجل من أول حفظ</td></tr>'; return; }
+      $('#vBody').innerHTML = rows.map(function(v){
+        var isCur = v.version === String(S.revision);
+        return '<tr><td class="no">' + esc(v.version) + (isCur ? ' <span class="vcur">الحالي</span>' : '') + '</td>' +
+          '<td dir="ltr" style="text-align:right">' + esc(v.by) + '</td><td dir="ltr" style="text-align:right;white-space:nowrap">' + esc(v.at) + '</td>' +
+          '<td>' + esc(v.status) + '</td><td>' + esc(v.note) + '</td>' +
+          '<td><div class="acts">' + (isCur ? '' : '<button class="open" data-ver="' + esc(v.version) + '">فتح هذا الإصدار</button>') +
+          (v.url ? '<a target="_blank" rel="noopener" href="' + esc(v.url) + '">الملف</a>' : '') + '</div></td></tr>';
+      }).join('');
+    }).catch(function(err){ $('#vBody').innerHTML = '<tr><td colspan="6" class="empty">تعذّر تحميل السجل: ' + esc(err.message) + '</td></tr>'; });
+  }
+  $('#vBody').addEventListener('click', function(e){
+    var b = e.target.closest('[data-ver]'); if (!b) return;
+    var ver = b.getAttribute('data-ver');
+    if (!confirmDiscard()) return;
+    busy(true, 'جارٍ فتح الإصدار ' + ver + '...');
+    server('getVersion', S.reportNo, ver).then(function(v){
+      busy(false); hideModal('versModal');
+      render(v.content, Object.assign({}, S.rec || {}, v.meta));
+      S.viewing = v.version; refreshStatus();
+      $('#viewText').textContent = 'تعرض الآن الإصدار ' + v.version + ' (عدّله ' + v.by + ' في ' + v.at + '). الإصدار الحالي هو ' + S.revision + '.';
+      $('#viewRestore').style.display = CAN_EDIT ? '' : 'none';
+      $('#viewBanner').classList.add('on'); icons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }).catch(function(err){ busy(false); toast('تعذّر فتح الإصدار: ' + err.message, 'err'); });
+  });
+  $('#viewRestore').addEventListener('click', function(){
+    if (!confirm('سيُحفظ محتوى الإصدار ' + S.viewing + ' كإصدار جديد (' + nextRevLabel(S.revision) + ')، ويبقى كل ما قبله في السجل. متابعة؟')) return;
+    save(false);
+  });
+  $('#viewBack').addEventListener('click', function(){ var no = S.reportNo; S.dirty = false; clearViewing(); loadReport(no, false); });
+  function nextRevLabel(v){ var p = String(v || '1.0').split('.').map(Number); return p[1] >= 9 ? (p[0] + 1) + '.0' : p[0] + '.' + (p[1] + 1); }
 
   $('#sLink').addEventListener('click', function(){
     var url = (BOOT.baseUrl || '') + '?report=' + encodeURIComponent(S.reportNo);
@@ -1254,7 +1327,7 @@ var BOOT = <?!= bootJson ?>;
       ' (' + new Date(a.ts).toLocaleString('ar-SA-u-nu-latn') + '). هل تريد استعادتها؟';
     $('#restoreBanner').classList.add('on');
     $('#restoreYes').onclick = function(){
-      S.reportNo = a.reportNo || ''; S.revision = a.revision || 0; S.rec = a.rec || null;
+      S.reportNo = a.reportNo || ''; S.revision = a.revision || ''; S.rec = a.rec || null;
       render(a.data.content, Object.assign({}, a.rec || {}, a.data.meta)); setDirty(true);
       $('#restoreBanner').classList.remove('on'); icons(); toast('تمت الاستعادة — لا تنسَ الحفظ');
     };

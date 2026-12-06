@@ -75,6 +75,7 @@ const ACCESS_CACHE_SECONDS = 120;
 
 const SHEET_REPORTS = 'Reports';
 const SHEET_EMAILS  = 'EmailLog';
+const SHEET_VERSIONS = 'Versions';
 const MAX_CONTENT_CHARS = 40 * 1024 * 1024;   // حماية من التقارير الضخمة جدًا (الصور تُضغط في المتصفح قبل الإرسال)
 
 /* أعمدة فهرس التقارير — المفتاح البرمجي + عنوان العمود في الجدول (لا تغيّر الترتيب بعد التشغيل) */
@@ -86,7 +87,7 @@ const REPORT_COLS = [
   ['reportDate',     'تاريخ التقرير'],
   ['classification', 'التصنيف'],
   ['status',         'الحالة'],
-  ['revision',       'رقم المراجعة'],
+  ['revision',       'رقم الإصدار'],
   ['sections',       'عدد الأقسام'],
   ['createdBy',      'أُنشئ بواسطة'],
   ['createdAt',      'تاريخ الإنشاء'],
@@ -103,6 +104,7 @@ const REPORT_COLS = [
 ];
 const RK = REPORT_COLS.map(c => c[0]);
 const RI = k => RK.indexOf(k);
+const VERSION_HEADERS = ['رقم التقرير', 'رقم الإصدار', 'عُدّل بواسطة', 'تاريخ التعديل', 'العنوان', 'الحالة', 'عدد الأقسام', 'ملاحظة التعديل', 'معرّف ملف الإصدار', 'رابط ملف الإصدار'];
 const EMAIL_HEADERS = ['timestamp', 'reportNo', 'from', 'to', 'cc', 'subject', 'attachments', 'sentAs'];
 const LOG_HEADERS = ['timestamp', 'date', 'time', 'day', 'email', 'result', 'version'];
 const DAYS_AR_    = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -178,27 +180,29 @@ function saveReport(payload) {
       const folder = reportFolder_(reportNo, meta.title, true);
       rec = blankRec_();
       Object.assign(rec, meta, {
-        reportNo: reportNo, revision: 1, sections: sectionsCount,
+        reportNo: reportNo, revision: FIRST_REV, sections: sectionsCount,
         createdBy: me, createdAt: now, updatedBy: me, updatedAt: now,
         folderUrl: folder.getUrl(), archived: false, appVersion: APP_VERSION
       });
-      const file = folder.createFile(reportNo + '.json', docJson_(reportNo, rec, content, me, now), 'application/json');
+      const json = docJson_(reportNo, rec, content, me, now);
+      const file = folder.createFile(reportNo + '.json', json, 'application/json');
       rec.contentFileId = file.getId();
-      sh.appendRow(recToRow_(rec));
-      row = sh.getLastRow();
-      sh.getRange(row, 1).setNumberFormat('@');
+      row = sh.getLastRow() + 1;
+      writeRecRow_(sh, row, rec);
+      snapshotVersion_(reportNo, rec, json, me, now, payload.note || 'إنشاء التقرير', sectionsCount);
     } else {
       /* ---------- تحديث تقرير محفوظ ---------- */
       row = findRow_(sh, reportNo);
       if (!row) throw new Error('التقرير ' + reportNo + ' غير موجود في السجل');
       rec = rowToRec_(sh.getRange(row, 1, 1, RK.length).getValues()[0]);
       if (rec.archived === true) throw new Error('هذا التقرير مؤرشف — استعده أولًا أو احفظه كنسخة جديدة');
-      const base = Number(payload.baseRevision) || 0;
-      if (!payload.force && base && Number(rec.revision) !== base) {
-        throw new Error('CONFLICT|' + rec.revision + '|' + rec.updatedBy + '|' + fmtDate_(rec.updatedAt, 'yyyy-MM-dd HH:mm'));
+      const cur = normRev_(rec.revision);
+      const base = payload.baseRevision ? normRev_(payload.baseRevision) : '';
+      if (!payload.force && base && cur !== base) {
+        throw new Error('CONFLICT|' + cur + '|' + rec.updatedBy + '|' + fmtDate_(rec.updatedAt, 'yyyy-MM-dd HH:mm'));
       }
       Object.assign(rec, meta, {
-        revision: (Number(rec.revision) || 0) + 1, sections: sectionsCount,
+        revision: nextRev_(cur), sections: sectionsCount,
         updatedBy: me, updatedAt: now, appVersion: APP_VERSION
       });
       const json = docJson_(reportNo, rec, content, me, now);
@@ -213,10 +217,11 @@ function saveReport(payload) {
         rec.folderUrl = folder.getUrl();
       }
       try { reportFolder_(reportNo, meta.title, false); } catch (err) { /* إعادة تسمية المجلد اختيارية */ }
-      sh.getRange(row, 1, 1, RK.length).setValues([recToRow_(rec)]);
+      writeRecRow_(sh, row, rec);
+      snapshotVersion_(reportNo, rec, json, me, now, payload.note || '', sectionsCount);
     }
     SpreadsheetApp.flush();
-    logAccess_(me, 'report-saved:' + reportNo + ':r' + rec.revision);
+    logAccess_(me, 'report-saved:' + reportNo + ':v' + rec.revision);
     return publicRec_(rec);
   } finally {
     lock.releaseLock();
@@ -341,6 +346,85 @@ function emailReport(opts) {
   }
   logAccess_(me, 'email-sent:' + (reportNo || 'unsaved') + ':' + (to.length + cc.length));
   return { ok: true, sent: to.length + cc.length, sentAs: sentAs };
+}
+
+/* ============================ الإصدارات (1.0 ← 1.1 ← … ← 1.9 ← 2.0) ============================ */
+
+const FIRST_REV = '1.0';
+
+/** يوحّد رقم الإصدار كنص "x.y". الأعداد الصحيحة القديمة (1، 2، 3 …) تُحوَّل: 1→1.0، 2→1.1 … */
+function normRev_(v) {
+  if (v === '' || v === null || v === undefined) return FIRST_REV;
+  if (typeof v === 'number') {
+    if (Number.isInteger(v)) { const n = Math.max(v, 1) - 1; return (1 + Math.floor(n / 10)) + '.' + (n % 10); }
+    return v.toFixed(1);
+  }
+  const m = /^(\d+)\.(\d)$/.exec(String(v).trim());
+  if (m) return Number(m[1]) + '.' + m[2];
+  const k = parseInt(v, 10);
+  return isNaN(k) ? FIRST_REV : normRev_(k);
+}
+function nextRev_(v) {
+  const p = normRev_(v).split('.').map(Number);
+  return p[1] >= 9 ? (p[0] + 1) + '.0' : p[0] + '.' + (p[1] + 1);
+}
+
+function writeRecRow_(sh, row, rec) {
+  sh.getRange(row, 1).setNumberFormat('@');
+  sh.getRange(row, RI('revision') + 1).setNumberFormat('@');
+  sh.getRange(row, 1, 1, RK.length).setValues([recToRow_(rec)]);
+}
+
+function versionsSheet_() {
+  const sh = ensureSheet_(SHEET_VERSIONS, VERSION_HEADERS, [170, 90, 220, 150, 260, 80, 80, 260, 120, 120], '#0a6eaa');
+  return sh;
+}
+
+/** يحفظ نسخة كاملة من الإصدار في مجلد «الإصدارات» داخل مجلد التقرير ويسجّلها في تبويب Versions. */
+function snapshotVersion_(reportNo, rec, json, me, now, note, sectionsCount) {
+  const folder = reportFolder_(reportNo, rec.title, true);
+  const it = folder.getFoldersByName('الإصدارات');
+  const vf = it.hasNext() ? it.next() : folder.createFolder('الإصدارات');
+  const f = vf.createFile(reportNo + '_v' + rec.revision + '.json', json, 'application/json');
+  const sh = versionsSheet_();
+  const row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, 2).setNumberFormat('@');
+  sh.getRange(row, 1, 1, VERSION_HEADERS.length).setValues([[
+    reportNo, rec.revision, me, now, rec.title, rec.status, sectionsCount,
+    String(note || '').slice(0, 300), f.getId(), f.getUrl()
+  ]]);
+}
+
+/** سجل إصدارات تقرير (الأحدث أولًا). */
+function listVersions(reportNo) {
+  requireSruUser_();
+  reportNo = String(reportNo || '').trim();
+  const sh = versionsSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1 || !reportNo) return [];
+  return sh.getRange(2, 1, n, VERSION_HEADERS.length).getValues()
+    .filter(r => String(r[0]) === reportNo)
+    .map(r => ({ version: normRev_(r[1]), by: String(r[2]), at: fmtDate_(r[3], 'yyyy-MM-dd HH:mm'),
+                 title: String(r[4]), status: String(r[5]), sections: r[6], note: String(r[7] || ''), url: String(r[9] || '') }))
+    .reverse();
+}
+
+/** محتوى إصدار سابق بعينه لعرضه أو استعادته. */
+function getVersion(reportNo, version) {
+  requireSruUser_();
+  reportNo = String(reportNo || '').trim();
+  version = normRev_(version);
+  const sh = versionsSheet_();
+  const n = sh.getLastRow() - 1;
+  if (n < 1) throw new Error('لا توجد إصدارات محفوظة');
+  const rows = sh.getRange(2, 1, n, VERSION_HEADERS.length).getValues();
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (String(rows[i][0]) === reportNo && normRev_(rows[i][1]) === version) {
+      const doc = JSON.parse(DriveApp.getFileById(String(rows[i][8])).getBlob().getDataAsString('UTF-8'));
+      return { version: version, meta: doc.meta || {}, content: doc.content || {}, by: String(rows[i][2]), at: fmtDate_(rows[i][3], 'yyyy-MM-dd HH:mm') };
+    }
+  }
+  throw new Error('الإصدار ' + version + ' غير موجود للتقرير ' + reportNo);
 }
 
 /* ============================ الترقيم والتخزين ============================ */
@@ -497,7 +581,7 @@ function publicRec_(r) {
   const o = {};
   RK.forEach(k => { o[k] = r[k] instanceof Date ? fmtDate_(r[k], 'yyyy-MM-dd HH:mm') : r[k]; });
   o.reportDate = r.reportDate instanceof Date ? fmtDate_(r.reportDate, 'yyyy-MM-dd') : String(r.reportDate || '');
-  o.revision = Number(r.revision) || 0;
+  o.revision = r.revision === '' || r.revision === null || r.revision === undefined ? '' : normRev_(r.revision);
   o.archived = r.archived === true;
   return o;
 }
@@ -767,7 +851,7 @@ function purgeOldLogs() {
 function setup() {
   const ss = dataSs_();
   const root = rootFolder_();
-  reportsSheet_(); emailSheet_(); getLogSheet_(); setupAccessList();
+  reportsSheet_(); versionsSheet_(); emailSheet_(); getLogSheet_(); setupAccessList();
   const def = ss.getSheetByName('Sheet1') || ss.getSheetByName('الورقة1');
   if (def && ss.getSheets().length > 1 && def.getLastRow() === 0) ss.deleteSheet(def);
   const msg = 'الجدول: ' + ss.getUrl() + '\nمجلد Drive: ' + root.getUrl() +
