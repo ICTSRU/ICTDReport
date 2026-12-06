@@ -1,5 +1,10 @@
 # CHANGELOG — منصة التقارير الموحّدة (ICTSRU/Report)
 
+## v2.2 — 2026-12-06
+- نشر وإصدار تلقائي: كل Push إلى main يرفع رقم الإصدار ويحدّث CHANGELOG ويُنشئ وسم vX.Y ثم ينشر على نفس رابط Web App
+- ضبط رابط Web App الفعلي في صفحة الدخول
+- سكربت scripts/bump_version.py لرفع الإصدار في كل الملفات
+
 ## v2.1 — 2026-12-06
 - إنشاء جدول **«سجل التقارير — ICTD Reports Register»** في Google Drive بتبويباته: `Reports` · `EmailLog` · `AccessLog` · `AllowedUsers` (13 مستخدمًا: مديران و11 محرّرًا).
 - ربط معرّفه في `DATA_SPREADSHEET_ID` داخل `Code.gs`؛ `setup()` يكتفي بإنشاء مجلد Drive ويستخدم الجدول الموجود.

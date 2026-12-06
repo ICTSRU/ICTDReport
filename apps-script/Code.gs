@@ -17,7 +17,7 @@
 /* ▼▼▼ CONFIG ▼▼▼ */
 const APP_NAME       = 'منصة التقارير الموحّدة';
 const APP_NAME_EN    = 'ICTD Unified Reports';
-const APP_VERSION    = '2.1';
+const APP_VERSION    = '2.2';
 const ALLOWED_DOMAIN = 'sr.edu.sa';
 const FAVICON_URL    = 'https://ictsru.github.io/Report/assets/itoc-logo.png';
 const LANDING_URL    = 'https://ictsru.github.io/Report/';
